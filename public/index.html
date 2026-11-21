@@ -2335,12 +2335,18 @@
       // 4. Silver Coin 10gm = (Final Silver Bank / 100) + silver_coin_10g_margin
       let finalCoin = Math.round((finalSilver / 100) + rateConfigurations.silverCoin10gMargin);
 
-      // Track movement deltas
+      // Track movement deltas (preserves previous trend delta when price is unchanged)
       function trackDelta(id, current, defaultPrevDiff) {
-        const prev = previousRatesMap[id] !== undefined ? previousRatesMap[id] : (current - defaultPrevDiff);
-        const diff = Math.abs(current - prev);
-        const direction = current >= prev ? 'up' : 'down';
-        previousRatesMap[id] = current;
+        const stored = previousRatesMap[id];
+        const prevPrice = stored ? stored.price : (current - defaultPrevDiff);
+        const prevDiff = stored ? stored.diff : defaultPrevDiff;
+        const prevDir = stored ? stored.direction : 'up';
+
+        const rawDiff = current - prevPrice;
+        const diff = rawDiff !== 0 ? Math.abs(rawDiff) : prevDiff;
+        const direction = rawDiff > 0 ? 'up' : (rawDiff < 0 ? 'down' : prevDir);
+
+        previousRatesMap[id] = { price: current, diff, direction };
         return { current, diff, direction };
       }
 
@@ -2487,11 +2493,18 @@
             marketBaseRates.usdInr = Number(apiData.market.usdInr);
           }
 
+          // Track movement deltas (preserves previous trend delta when price is unchanged)
           function trackDelta(id, current, defaultPrevDiff) {
-            const prev = previousRatesMap[id] !== undefined ? previousRatesMap[id] : (current - defaultPrevDiff);
-            const diff = Math.abs(current - prev);
-            const direction = current >= prev ? 'up' : 'down';
-            previousRatesMap[id] = current;
+            const stored = previousRatesMap[id];
+            const prevPrice = stored ? stored.price : (current - defaultPrevDiff);
+            const prevDiff = stored ? stored.diff : defaultPrevDiff;
+            const prevDir = stored ? stored.direction : 'up';
+
+            const rawDiff = current - prevPrice;
+            const diff = rawDiff !== 0 ? Math.abs(rawDiff) : prevDiff;
+            const direction = rawDiff > 0 ? 'up' : (rawDiff < 0 ? 'down' : prevDir);
+
+            previousRatesMap[id] = { price: current, diff, direction };
             return { current, diff, direction };
           }
 
