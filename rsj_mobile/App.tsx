@@ -141,24 +141,77 @@ export default function App() {
     }
   ]);
 
-  // Live Rates WebSocket Simulation
+  // Live Rates Sync from Vercel Backend
+  const RATES_API_URL = 'https://gold-app-omega.vercel.app/api/rates';
+
   useEffect(() => {
-    const timer = setInterval(() => {
-      setRates(prev =>
-        prev.map(item => {
-          if (item.id === 'gold-999' || item.id === 'silver-bank') {
-            const delta = (Math.random() > 0.45 ? 1 : -1) * Math.floor(Math.random() * 60 + 10);
-            return {
-              ...item,
-              price: item.price + delta,
-              change: Math.abs(delta),
-              direction: delta >= 0 ? 'up' : 'down'
-            };
+    const fetchLiveRates = async () => {
+      try {
+        const res = await fetch(RATES_API_URL);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.rates) return;
+
+        setRates(prev => [
+          {
+            id: 'gold-999',
+            name: 'Gold 999',
+            price: data.rates.gold999,
+            change: data.rates.gold999 !== (prev.find(p => p.id === 'gold-999')?.price || data.rates.gold999)
+              ? Math.abs(data.rates.gold999 - (prev.find(p => p.id === 'gold-999')?.price || data.rates.gold999))
+              : (prev.find(p => p.id === 'gold-999')?.change || 1630),
+            direction: data.rates.gold999 >= (prev.find(p => p.id === 'gold-999')?.price || data.rates.gold999) ? 'up' : 'down',
+            badgeType: 'accent'
+          },
+          {
+            id: 'silver-bank',
+            name: 'Silver Bank',
+            price: data.rates.silverBank,
+            change: data.rates.silverBank !== (prev.find(p => p.id === 'silver-bank')?.price || data.rates.silverBank)
+              ? Math.abs(data.rates.silverBank - (prev.find(p => p.id === 'silver-bank')?.price || data.rates.silverBank))
+              : (prev.find(p => p.id === 'silver-bank')?.change || 3732),
+            direction: data.rates.silverBank >= (prev.find(p => p.id === 'silver-bank')?.price || data.rates.silverBank) ? 'up' : 'down',
+            badgeType: 'green'
+          },
+          {
+            id: 'kasganj-mohar',
+            name: 'Kasganj Mohar',
+            price: data.rates.kasganjMohar,
+            change: data.rates.kasganjMohar !== (prev.find(p => p.id === 'kasganj-mohar')?.price || data.rates.kasganjMohar)
+              ? Math.abs(data.rates.kasganjMohar - (prev.find(p => p.id === 'kasganj-mohar')?.price || data.rates.kasganjMohar))
+              : (prev.find(p => p.id === 'kasganj-mohar')?.change || 3694),
+            direction: data.rates.kasganjMohar >= (prev.find(p => p.id === 'kasganj-mohar')?.price || data.rates.kasganjMohar) ? 'up' : 'down',
+            badgeType: 'green'
+          },
+          {
+            id: 'silver-coin-10gm',
+            name: 'Silver Coin 10gm',
+            price: data.rates.silverCoin10g,
+            change: data.rates.silverCoin10g !== (prev.find(p => p.id === 'silver-coin-10gm')?.price || data.rates.silverCoin10g)
+              ? Math.abs(data.rates.silverCoin10g - (prev.find(p => p.id === 'silver-coin-10gm')?.price || data.rates.silverCoin10g))
+              : (prev.find(p => p.id === 'silver-coin-10gm')?.change || 40),
+            direction: data.rates.silverCoin10g >= (prev.find(p => p.id === 'silver-coin-10gm')?.price || data.rates.silverCoin10g) ? 'up' : 'down',
+            badgeType: 'plain'
           }
-          return item;
-        })
-      );
-    }, 5000);
+        ]);
+
+        if (data.spreads && Array.isArray(data.spreads)) {
+          setSpreads(data.spreads.map((s: any) => ({
+            source: s.source,
+            bid: s.isCurrency ? s.bid : Number(s.bid).toLocaleString('en-IN'),
+            ask: s.isCurrency ? s.ask : Number(s.ask).toLocaleString('en-IN'),
+            bidStatus: s.bidStatus === 'soft-green' ? 'green' : 'red',
+            askStatus: s.askStatus === 'soft-green' ? 'green' : 'red',
+            isCurrency: s.isCurrency
+          })));
+        }
+      } catch (err) {
+        // Retain last known state on network hiccup
+      }
+    };
+
+    fetchLiveRates();
+    const timer = setInterval(fetchLiveRates, 15000);
     return () => clearInterval(timer);
   }, []);
 
