@@ -8,7 +8,7 @@ const METALS_DEV_API_KEY = process.env.METALS_DEV_API_KEY || 'RTRSCDVC6TWMUUWHFT
 // In-memory cache to conserve API requests and provide sub-second responses
 let cachedRateResponse = null;
 let lastFetchTimestamp = 0;
-const CACHE_DURATION_MS = 30 * 1000; // 30 seconds cache
+const CACHE_DURATION_MS = 5 * 1000; // 5 seconds cache
 
 export default async function handler(req, res) {
   // CORS & Cache-Control headers

@@ -142,7 +142,7 @@ export default function App() {
   ]);
 
   // Live Rates Sync from Vercel Backend
-  const RATES_API_URL = 'https://gold-app-omega.vercel.app/api/rates';
+  const RATES_API_URL = 'https://www.rcjgold.in/api/rates';
 
   useEffect(() => {
     const fetchLiveRates = async () => {

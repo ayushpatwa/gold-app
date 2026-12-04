@@ -162,9 +162,9 @@ export async function fetchAngelOneCommodities(goldToken, silverToken) {
   const token = await getAuthToken();
   const clientIp = process.env.STATIC_IP || '139.5.1.214';
 
-  // Active December 2026 MCX Futures: GOLD (495213), SILVER (495214)
-  const gToken = String(goldToken || process.env.MCX_GOLD_TOKEN || '495213');
-  const sToken = String(silverToken || process.env.MCX_SILVER_TOKEN || '495214');
+  // Active MCX Futures: GOLD05FEB27FUT (559933), SILVER05MAR27FUT (564619)
+  const gToken = String(goldToken || process.env.MCX_GOLD_TOKEN || '559933');
+  const sToken = String(silverToken || process.env.MCX_SILVER_TOKEN || '564619');
 
   let res = await smartApiFetch('https://apiconnect.angelone.in/rest/secure/angelbroking/market/v1/quote/', {
     method: 'POST',
