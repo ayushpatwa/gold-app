@@ -156,15 +156,109 @@ async function getAuthToken() {
   return await loginAngelOne();
 }
 
+// In-memory cache for active nearest-expiry MCX tokens (refreshed every 12 hours)
+let activeTokensCache = {
+  goldToken: null,
+  silverToken: null,
+  expiresAt: 0
+};
+
+const MONTHS = {
+  JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+  JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
+};
+
+function parseMcxExpiryUtcMs(expiryStr) {
+  // Expected format: "04DEC2026"
+  const m = String(expiryStr || '').trim().toUpperCase().match(/^(\d{2})([A-Z]{3})(\d{4})$/);
+  if (!m) return NaN;
+  const day = Number(m[1]);
+  const month = MONTHS[m[2]];
+  const year = Number(m[3]);
+  if (month === undefined) return NaN;
+  return Date.UTC(year, month, day);
+}
+
+function getTodayIstUtcMs() {
+  // Current date in Asia/Kolkata (UTC+5:30) normalized to 00:00 UTC for date comparison
+  const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  return Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate());
+}
+
+/**
+ * Resolves the nearest non-expired MCX Gold & Silver futures tokens
+ * from Angel One's daily OpenAPIScripMaster.json.
+ */
+export async function getActiveMcxTokens() {
+  if (
+    activeTokensCache.goldToken &&
+    activeTokensCache.silverToken &&
+    Date.now() < activeTokensCache.expiresAt
+  ) {
+    return activeTokensCache;
+  }
+
+  const fallbackGold = String(process.env.MCX_GOLD_TOKEN || '559933');
+  const fallbackSilver = String(process.env.MCX_SILVER_TOKEN || '564619');
+
+  try {
+    const res = await fetch(
+      'https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json',
+      { headers: { Accept: 'application/json' } }
+    );
+    if (!res.ok) throw new Error(`ScripMaster HTTP ${res.status}`);
+
+    const data = await res.json();
+    const todayMs = getTodayIstUtcMs();
+
+    const pickNearest = (name) => {
+      const contracts = data
+        .filter((item) => {
+          if (item.exch_seg !== 'MCX' || item.instrumenttype !== 'FUTCOM' || item.name !== name) {
+            return false;
+          }
+          const expMs = parseMcxExpiryUtcMs(item.expiry);
+          return !Number.isNaN(expMs) && expMs >= todayMs;
+        })
+        .sort((a, b) => parseMcxExpiryUtcMs(a.expiry) - parseMcxExpiryUtcMs(b.expiry));
+      return contracts[0]?.token ? String(contracts[0].token) : null;
+    };
+
+    const goldToken = pickNearest('GOLD') || fallbackGold;
+    const silverToken = pickNearest('SILVER') || fallbackSilver;
+
+    activeTokensCache = {
+      goldToken,
+      silverToken,
+      expiresAt: Date.now() + 12 * 60 * 60 * 1000 // 12 hours
+    };
+
+    return activeTokensCache;
+  } catch (err) {
+    console.warn('Auto-rollover ScripMaster fetch failed, using fallback tokens:', err.message);
+    return { goldToken: fallbackGold, silverToken: fallbackSilver };
+  }
+}
+
 // 3. Fetch MCX Gold & Silver Quotes
 export async function fetchAngelOneCommodities(goldToken, silverToken) {
   const apiKey = process.env.ANGEL_API_KEY;
   const token = await getAuthToken();
   const clientIp = process.env.STATIC_IP || '139.5.1.214';
 
-  // Active MCX Futures: GOLD05FEB27FUT (559933), SILVER05MAR27FUT (564619)
-  const gToken = String(goldToken || process.env.MCX_GOLD_TOKEN || '559933');
-  const sToken = String(silverToken || process.env.MCX_SILVER_TOKEN || '564619');
+  let resolvedTokens = null;
+  if (!goldToken || !silverToken) {
+    resolvedTokens =
+      process.env.MCX_AUTO_ROLLOVER === 'false'
+        ? {
+            goldToken: String(process.env.MCX_GOLD_TOKEN || '559933'),
+            silverToken: String(process.env.MCX_SILVER_TOKEN || '564619')
+          }
+        : await getActiveMcxTokens();
+  }
+
+  const gToken = String(goldToken || resolvedTokens.goldToken);
+  const sToken = String(silverToken || resolvedTokens.silverToken);
 
   let res = await smartApiFetch('https://apiconnect.angelone.in/rest/secure/angelbroking/market/v1/quote/', {
     method: 'POST',
