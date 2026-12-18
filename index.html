@@ -1596,8 +1596,8 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </div>
           <div class="account-text-group">
-            <div class="account-title">Sign in to Ramchandra & Sons</div>
-            <div class="account-subtitle">View your personalised rates</div>
+            <div class="account-title" id="accountBannerTitle">Sign in to Ramchandra & Sons</div>
+            <div class="account-subtitle" id="accountBannerSubtitle">View your personalised rates</div>
           </div>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B0A89F" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
@@ -1747,22 +1747,68 @@
           </button>
         </div>
 
-        <h2 style="font-family: var(--font-serif); font-size: 24px; margin-bottom: 6px;">Admin Portal</h2>
-        <p style="font-size: 13px; color: #736C63; margin-bottom: 16px;">Add or subtract margin amounts on top of live MCX rates.</p>
+        <h2 id="authScreenHeading" style="font-family: var(--font-serif); font-size: 24px; margin-bottom: 6px;">Sign In</h2>
+        <p id="authScreenSubheading" style="font-size: 13px; color: #736C63; margin-bottom: 16px;">Sign in or create a customer account at Ramchandra &amp; Sons.</p>
 
-        <!-- Admin Login Box -->
+        <!-- Sign In / Sign Up Box -->
         <div id="adminLoginBox" class="admin-card">
-          <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--gold-dark);">🔐 Admin Login</h3>
-          <div class="admin-input-group">
-            <label class="admin-label">Username</label>
-            <input type="text" class="admin-input" id="adminLoginUser" placeholder="Enter username" autocomplete="username">
+          <div style="display:flex; gap:8px; margin-bottom:14px; background:#FAF7F2; padding:4px; border-radius:12px;">
+            <button id="authTabSignIn" type="button" onclick="switchAuthTab('signin')" style="flex:1; padding:8px; border:none; border-radius:9px; font-weight:600; font-size:13px; cursor:pointer; background:#FFFFFF; color:#1F1B17; box-shadow:0 1px 4px rgba(0,0,0,0.06);">Sign In</button>
+            <button id="authTabSignUp" type="button" onclick="switchAuthTab('signup')" style="flex:1; padding:8px; border:none; border-radius:9px; font-weight:600; font-size:13px; cursor:pointer; background:transparent; color:#736C63;">Sign Up</button>
           </div>
-          <div class="admin-input-group">
-            <label class="admin-label">Password</label>
-            <input type="password" class="admin-input" id="adminLoginPass" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')loginAdmin()">
+
+          <!-- Sign In Form -->
+          <div id="signInFormFields">
+            <div class="admin-input-group">
+              <label class="admin-label">Email, Phone, or Username</label>
+              <input type="text" class="admin-input" id="adminLoginUser" placeholder="Enter email, phone, or username" autocomplete="username">
+            </div>
+            <div class="admin-input-group">
+              <label class="admin-label">Password</label>
+              <input type="password" class="admin-input" id="adminLoginPass" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')loginAdmin()">
+            </div>
+            <div id="adminLoginError" style="display:none; font-size:12.5px; color:#B42318; background:#FCEAE9; padding:8px 10px; border-radius:8px; margin-bottom:10px;"></div>
+            <button id="adminLoginBtn" class="btn-admin-save" onclick="loginAdmin()">Sign In</button>
           </div>
-          <div id="adminLoginError" style="display:none; font-size:12.5px; color:#B42318; background:#FCEAE9; padding:8px 10px; border-radius:8px; margin-bottom:10px;"></div>
-          <button id="adminLoginBtn" class="btn-admin-save" onclick="loginAdmin()">Sign In to Admin Portal</button>
+
+          <!-- Customer Sign Up Form -->
+          <div id="signUpFormFields" style="display:none;">
+            <div class="admin-input-group">
+              <label class="admin-label">Full Name</label>
+              <input type="text" class="admin-input" id="signupNameInput" placeholder="e.g. Rajesh Gupta" autocomplete="name">
+            </div>
+            <div class="admin-input-group">
+              <label class="admin-label">Mobile Number</label>
+              <input type="tel" class="admin-input" id="signupPhoneInput" placeholder="e.g. 9876543210" autocomplete="tel">
+            </div>
+            <div class="admin-input-group">
+              <label class="admin-label">Email (optional)</label>
+              <input type="email" class="admin-input" id="signupEmailInput" placeholder="you@example.com" autocomplete="email">
+            </div>
+            <div class="admin-input-group">
+              <label class="admin-label">Password</label>
+              <input type="password" class="admin-input" id="signupPassInput" placeholder="Create a password (min 4 chars)" autocomplete="new-password" onkeydown="if(event.key==='Enter')signupCustomer()">
+            </div>
+            <div id="signupError" style="display:none; font-size:12.5px; color:#B42318; background:#FCEAE9; padding:8px 10px; border-radius:8px; margin-bottom:10px;"></div>
+            <button id="signupSubmitBtn" class="btn-admin-save" onclick="signupCustomer()">Create Account</button>
+          </div>
+        </div>
+
+        <!-- Authenticated Customer Profile Box -->
+        <div id="customerDashboardBox" class="admin-card" style="display:none;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div class="account-avatar" style="width:46px; height:46px;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div>
+              <div id="customerWelcomeName" style="font-size:17px; font-weight:700; color:#1F1B17;">Welcome</div>
+              <div id="customerWelcomeMeta" style="font-size:12.5px; color:#736C63;">Verified Customer</div>
+            </div>
+          </div>
+          <p style="font-size:13px; color:#5C554D; line-height:1.45; margin-bottom:14px;">
+            You are signed in to <strong>Ramchandra &amp; Sons Jewellers</strong>. Live MCX bullion rates are synced for your account.
+          </p>
+          <button class="btn-admin-save" onclick="navigateToTab('rates')">View Live Rates</button>
         </div>
 
         <!-- Authenticated Admin Dashboard -->
@@ -2598,20 +2644,80 @@
       return sessionStorage.getItem('rsj_admin_token') || '';
     }
 
+    function getAuthSession() {
+      try {
+        return JSON.parse(sessionStorage.getItem('rsj_auth_session') || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function switchAuthTab(tab) {
+      const signInFields = document.getElementById('signInFormFields');
+      const signUpFields = document.getElementById('signUpFormFields');
+      const tabIn = document.getElementById('authTabSignIn');
+      const tabUp = document.getElementById('authTabSignUp');
+      const isSignIn = tab === 'signin';
+      if (signInFields) signInFields.style.display = isSignIn ? 'block' : 'none';
+      if (signUpFields) signUpFields.style.display = isSignIn ? 'none' : 'block';
+      if (tabIn) {
+        tabIn.style.background = isSignIn ? '#FFFFFF' : 'transparent';
+        tabIn.style.color = isSignIn ? '#1F1B17' : '#736C63';
+        tabIn.style.boxShadow = isSignIn ? '0 1px 4px rgba(0,0,0,0.06)' : 'none';
+      }
+      if (tabUp) {
+        tabUp.style.background = isSignIn ? 'transparent' : '#FFFFFF';
+        tabUp.style.color = isSignIn ? '#736C63' : '#1F1B17';
+        tabUp.style.boxShadow = isSignIn ? 'none' : '0 1px 4px rgba(0,0,0,0.06)';
+      }
+    }
+
     function syncAdminAuthUi() {
       const token = getAdminToken();
+      const session = getAuthSession();
       const loginBox = document.getElementById('adminLoginBox');
       const dashBox = document.getElementById('adminDashboardBox');
+      const custBox = document.getElementById('customerDashboardBox');
       const logoutBtn = document.getElementById('adminLogoutBtn');
-      if (token) {
+      const heading = document.getElementById('authScreenHeading');
+      const subheading = document.getElementById('authScreenSubheading');
+      const bannerTitle = document.getElementById('accountBannerTitle');
+      const bannerSub = document.getElementById('accountBannerSubtitle');
+
+      if (token && session?.role === 'admin') {
         if (loginBox) loginBox.style.display = 'none';
+        if (custBox) custBox.style.display = 'none';
         if (dashBox) dashBox.style.display = 'block';
         if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+        if (heading) heading.textContent = 'Admin Portal';
+        if (subheading) subheading.textContent = 'Add or subtract margin amounts on top of live MCX rates.';
+        if (bannerTitle) bannerTitle.textContent = 'Store Admin';
+        if (bannerSub) bannerSub.textContent = 'Signed in · Manage live rate margins';
         loadAdminOffsetsFromServer();
+      } else if (token && session?.role === 'customer') {
+        if (loginBox) loginBox.style.display = 'none';
+        if (dashBox) dashBox.style.display = 'none';
+        if (custBox) custBox.style.display = 'block';
+        if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+        const displayName = session.user?.name || 'Customer';
+        const displayMeta = session.user?.phone || session.user?.identifier || 'Customer Account';
+        if (heading) heading.textContent = 'My Account';
+        if (subheading) subheading.textContent = 'Ramchandra & Sons Jewellers · Kasganj';
+        const cName = document.getElementById('customerWelcomeName');
+        const cMeta = document.getElementById('customerWelcomeMeta');
+        if (cName) cName.textContent = `Welcome, ${displayName}`;
+        if (cMeta) cMeta.textContent = displayMeta;
+        if (bannerTitle) bannerTitle.textContent = `Welcome, ${displayName}`;
+        if (bannerSub) bannerSub.textContent = `${displayMeta} · Signed in`;
       } else {
         if (loginBox) loginBox.style.display = 'block';
         if (dashBox) dashBox.style.display = 'none';
+        if (custBox) custBox.style.display = 'none';
         if (logoutBtn) logoutBtn.style.display = 'none';
+        if (heading) heading.textContent = 'Sign In';
+        if (subheading) subheading.textContent = 'Sign in or create a customer account at Ramchandra & Sons.';
+        if (bannerTitle) bannerTitle.textContent = 'Sign in to Ramchandra & Sons';
+        if (bannerSub) bannerSub.textContent = 'View your personalised rates';
       }
     }
 
@@ -2645,6 +2751,7 @@
           throw new Error(data.error || 'Login failed');
         }
         sessionStorage.setItem('rsj_admin_token', data.token);
+        sessionStorage.setItem('rsj_auth_session', JSON.stringify({ role: data.role, user: data.user }));
         if (data.offsets) applyOffsetsToInputs(data.offsets);
         syncAdminAuthUi();
       } catch (e) {
@@ -2652,12 +2759,46 @@
         errEl.style.display = 'block';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Sign In to Admin Portal';
+        btn.textContent = 'Sign In';
+      }
+    }
+
+    async function signupCustomer() {
+      const name = document.getElementById('signupNameInput').value.trim();
+      const phone = document.getElementById('signupPhoneInput').value.trim();
+      const email = document.getElementById('signupEmailInput').value.trim();
+      const password = document.getElementById('signupPassInput').value;
+      const errEl = document.getElementById('signupError');
+      const btn = document.getElementById('signupSubmitBtn');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+
+      try {
+        const res = await fetch('/api/rates', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'signup', name, phone, email, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.token) {
+          throw new Error(data.error || 'Sign up failed');
+        }
+        sessionStorage.setItem('rsj_admin_token', data.token);
+        sessionStorage.setItem('rsj_auth_session', JSON.stringify({ role: data.role, user: data.user }));
+        syncAdminAuthUi();
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
       }
     }
 
     function logoutAdmin() {
       sessionStorage.removeItem('rsj_admin_token');
+      sessionStorage.removeItem('rsj_auth_session');
       syncAdminAuthUi();
     }
 
@@ -2927,10 +3068,10 @@
           }, 350);
         }, 4500);
       }
-      // Allow direct #admin or /admin access
+      // Restore signed-in banner state & allow direct #admin or /admin access
+      syncAdminAuthUi();
       if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
         navigateToTab('admin');
-        syncAdminAuthUi();
       }
     });
   </script>

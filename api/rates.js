@@ -7,6 +7,8 @@ import { fetchAngelOneCommodities } from './angelone.js';
 
 const METALS_DEV_API_KEY = process.env.METALS_DEV_API_KEY || 'RTRSCDVC6TWMUUWHFTVQ955WHFTVQ';
 const TMP_OFFSETS_FILE = '/tmp/rsj-admin-offsets.json';
+const TMP_CUSTOMERS_FILE = '/tmp/rsj-customers.json';
+let memoryCustomers = [];
 
 let adminOffsets = {
   goldOffset: Number(process.env.ADMIN_GOLD_OFFSET || 0),
@@ -19,15 +21,19 @@ function getAdminSecret() {
   return process.env.ADMIN_SECRET || process.env.ANGEL_API_KEY || 'rcj-gold-admin-secret';
 }
 
-function createAdminToken(username) {
+function hashPassword(password) {
+  return crypto.createHmac('sha256', getAdminSecret()).update(String(password)).digest('hex');
+}
+
+function createAuthToken(user, role = 'customer', name = '') {
   const payload = Buffer.from(
-    JSON.stringify({ user: username, exp: Date.now() + 24 * 60 * 60 * 1000 })
+    JSON.stringify({ user, role, name, exp: Date.now() + 24 * 60 * 60 * 1000 })
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', getAdminSecret()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
-function verifyAdminToken(authHeader) {
+function verifyAuthToken(authHeader) {
   const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
   if (!token || !token.includes('.')) return null;
   const [payload, sig] = token.split('.');
@@ -39,6 +45,52 @@ function verifyAdminToken(authHeader) {
     return parsed;
   } catch {
     return null;
+  }
+}
+
+async function loadCustomers() {
+  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (kvUrl && kvToken) {
+    try {
+      const r = await fetch(`${kvUrl}/get/rsj_customers`, {
+        headers: { Authorization: `Bearer ${kvToken}` }
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j?.result) {
+          const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
+          if (Array.isArray(parsed)) {
+            memoryCustomers = parsed;
+            return memoryCustomers;
+          }
+        }
+      }
+    } catch {}
+  }
+  try {
+    if (fs.existsSync(TMP_CUSTOMERS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(TMP_CUSTOMERS_FILE, 'utf8'));
+      if (Array.isArray(parsed)) memoryCustomers = parsed;
+    }
+  } catch {}
+  return memoryCustomers;
+}
+
+async function saveCustomers(list) {
+  memoryCustomers = list;
+  try {
+    fs.writeFileSync(TMP_CUSTOMERS_FILE, JSON.stringify(list), 'utf8');
+  } catch {}
+  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (kvUrl && kvToken) {
+    try {
+      await fetch(`${kvUrl}/set/rsj_customers/${encodeURIComponent(JSON.stringify(list))}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${kvToken}` }
+      });
+    } catch {}
   }
 }
 
@@ -194,28 +246,93 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  // --- Admin Portal API (POST /api/rates) ---
+  // --- Account & Admin Portal API (POST /api/rates) ---
   if (req.method === 'POST') {
     const body = await readJsonBody(req);
     const action = body?.action;
 
+    if (action === 'signup') {
+      const name = String(body.name || '').trim();
+      const phone = String(body.phone || '').trim();
+      const identifier = String(body.username || body.email || phone || '').trim().toLowerCase();
+      const password = String(body.password || '');
+
+      if (!name || !identifier || password.length < 4) {
+        return res.status(400).json({
+          success: false,
+          error: 'Please enter your name, email/phone, and a password (min 4 characters).'
+        });
+      }
+
+      const expectedAdminUser = (process.env.ADMIN_USERNAME || 'admin').toLowerCase();
+      if (identifier === expectedAdminUser) {
+        return res.status(400).json({ success: false, error: 'This username is reserved.' });
+      }
+
+      const customers = await loadCustomers();
+      if (customers.some((c) => c.identifier === identifier || (phone && c.phone === phone))) {
+        return res.status(409).json({
+          success: false,
+          error: 'An account with this email or phone already exists. Please sign in.'
+        });
+      }
+
+      const newCustomer = {
+        id: crypto.randomUUID(),
+        name,
+        phone,
+        identifier,
+        passwordHash: hashPassword(password),
+        createdAt: new Date().toISOString()
+      };
+      customers.push(newCustomer);
+      await saveCustomers(customers);
+
+      return res.status(200).json({
+        success: true,
+        role: 'customer',
+        user: { name: newCustomer.name, phone: newCustomer.phone, identifier: newCustomer.identifier },
+        token: createAuthToken(newCustomer.identifier, 'customer', newCustomer.name)
+      });
+    }
+
     if (action === 'login') {
+      const identifier = String(body.username || '').trim();
+      const password = String(body.password || '');
       const expectedUser = process.env.ADMIN_USERNAME || 'admin';
       const expectedPass = process.env.ADMIN_PASSWORD || 'rcj@2026';
-      if (String(body.username || '').trim() === expectedUser && String(body.password || '') === expectedPass) {
+
+      if (identifier === expectedUser && password === expectedPass) {
         const currentOffsets = await loadAdminOffsets();
         return res.status(200).json({
           success: true,
-          token: createAdminToken(expectedUser),
+          role: 'admin',
+          user: { name: 'Store Admin', identifier: expectedUser },
+          token: createAuthToken(expectedUser, 'admin', 'Store Admin'),
           offsets: currentOffsets
         });
       }
-      return res.status(401).json({ success: false, error: 'Invalid username or password' });
+
+      const customers = await loadCustomers();
+      const normId = identifier.toLowerCase();
+      const customer = customers.find(
+        (c) => (c.identifier === normId || c.phone === identifier) && c.passwordHash === hashPassword(password)
+      );
+      if (customer) {
+        return res.status(200).json({
+          success: true,
+          role: 'customer',
+          user: { name: customer.name, phone: customer.phone, identifier: customer.identifier },
+          token: createAuthToken(customer.identifier, 'customer', customer.name)
+        });
+      }
+
+      return res.status(401).json({ success: false, error: 'Invalid username/email or password' });
     }
 
-    const session = verifyAdminToken(req.headers?.authorization);
-    if (!session) {
-      return res.status(401).json({ success: false, error: 'Unauthorized. Please log in again.' });
+    const session = verifyAuthToken(req.headers?.authorization);
+    if (!session || session.role !== 'admin') {
+      return res.status(401).json({ success: false, error: 'Admin authorization required.' });
     }
 
     if (action === 'saveOffsets') {
@@ -233,8 +350,8 @@ export default async function handler(req, res) {
 
   // Authenticated admin status check
   if (req.url && req.url.includes('mode=admin')) {
-    const session = verifyAdminToken(req.headers?.authorization);
-    if (!session) {
+    const session = verifyAuthToken(req.headers?.authorization);
+    if (!session || session.role !== 'admin') {
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
     const currentOffsets = await loadAdminOffsets();
