@@ -605,13 +605,6 @@ export default function App() {
                 </View>
                 <Text style={{ color: '#888' }}>›</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.menuRow} onPress={() => Linking.openURL('https://ramchandraandsons.com')}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.menuTitle}>Website</Text>
-                  <Text style={styles.menuSub}>ramchandraandsons.com</Text>
-                </View>
-                <Text style={{ color: '#888' }}>›</Text>
-              </TouchableOpacity>
             </View>
 
             <Text style={styles.taglineBottom}>Crafted with care · Main Market, Kasganj</Text>
