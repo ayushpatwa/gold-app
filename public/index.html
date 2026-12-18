@@ -103,6 +103,11 @@
       color: #7A726A;
       letter-spacing: -0.2px;
       line-height: 1.15;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .brand-title.switching {
+      opacity: 0;
+      transform: translateY(-4px);
     }
     .brand-title span {
       display: block;
@@ -1308,7 +1313,7 @@
             <path d="M68 32 C60 30, 48 38, 56 48 C64 58, 52 68, 44 68" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round"/>
           </svg>
         </div>
-        <div class="brand-title">
+        <div class="brand-title" id="brandTitleText">
           Ramchandra and Sons
           <span>Jewellers · Kasganj</span>
         </div>
@@ -2749,6 +2754,25 @@
       setInterval(() => {
         fetchRealMarketRates(false);
       }, 2500);
+
+      // Smoothly alternate header brand title (matching reference animation)
+      const brandTitles = [
+        { main: 'Ramchandra and Sons', sub: 'Jewellers · Kasganj' },
+        { main: 'RCJ Gold', sub: 'Trusted Bullion · Kasganj' }
+      ];
+      let brandTitleIdx = 0;
+      const brandTitleEl = document.getElementById('brandTitleText');
+      if (brandTitleEl) {
+        setInterval(() => {
+          brandTitleEl.classList.add('switching');
+          setTimeout(() => {
+            brandTitleIdx = (brandTitleIdx + 1) % brandTitles.length;
+            const next = brandTitles[brandTitleIdx];
+            brandTitleEl.innerHTML = `${next.main}<span>${next.sub}</span>`;
+            brandTitleEl.classList.remove('switching');
+          }, 350);
+        }, 4500);
+      }
     });
   </script>
 </body>
