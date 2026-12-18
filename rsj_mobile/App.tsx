@@ -64,10 +64,10 @@ export default function App() {
 
   // Bullion Rates State
   const [rates, setRates] = useState<BullionRate[]>([
-    { id: 'gold-999', name: 'Gold 999', price: 150713, change: 1630, direction: 'up', badgeType: 'accent' },
-    { id: 'silver-bank', name: 'Silver Bank', price: 216281, change: 3732, direction: 'up', badgeType: 'green' },
-    { id: 'kasganj-mohar', name: 'Kasganj Mohar', price: 214118, change: 3694, direction: 'up', badgeType: 'green' },
-    { id: 'silver-coin-10gm', name: 'Silver Coin 10gm', price: 2215, change: 40, direction: 'up', badgeType: 'plain' }
+    { id: 'gold-999', name: 'Gold', price: 150713, change: 1630, direction: 'up', badgeType: 'accent' },
+    { id: 'silver-bank', name: 'Silver', price: 216281, change: 3732, direction: 'up', badgeType: 'green' },
+    { id: 'kasganj-mohar', name: 'Gold 22ct', price: 138154, change: 1494, direction: 'up', badgeType: 'green' },
+    { id: 'silver-coin-10gm', name: 'Gold 20ct', price: 125594, change: 1358, direction: 'up', badgeType: 'plain' }
   ]);
 
   const [spreads, setSpreads] = useState<SpreadItem[]>([
@@ -152,10 +152,13 @@ export default function App() {
         const data = await res.json();
         if (!data || !data.rates) return;
 
+        const gold22ct = data.rates.gold22ct ?? Math.round((data.rates.gold999 * 22) / 24);
+        const gold20ct = data.rates.gold20ct ?? Math.round((data.rates.gold999 * 20) / 24);
+
         setRates(prev => [
           {
             id: 'gold-999',
-            name: 'Gold 999',
+            name: 'Gold',
             price: data.rates.gold999,
             change: data.rates.gold999 !== (prev.find(p => p.id === 'gold-999')?.price || data.rates.gold999)
               ? Math.abs(data.rates.gold999 - (prev.find(p => p.id === 'gold-999')?.price || data.rates.gold999))
@@ -165,7 +168,7 @@ export default function App() {
           },
           {
             id: 'silver-bank',
-            name: 'Silver Bank',
+            name: 'Silver',
             price: data.rates.silverBank,
             change: data.rates.silverBank !== (prev.find(p => p.id === 'silver-bank')?.price || data.rates.silverBank)
               ? Math.abs(data.rates.silverBank - (prev.find(p => p.id === 'silver-bank')?.price || data.rates.silverBank))
@@ -175,22 +178,22 @@ export default function App() {
           },
           {
             id: 'kasganj-mohar',
-            name: 'Kasganj Mohar',
-            price: data.rates.kasganjMohar,
-            change: data.rates.kasganjMohar !== (prev.find(p => p.id === 'kasganj-mohar')?.price || data.rates.kasganjMohar)
-              ? Math.abs(data.rates.kasganjMohar - (prev.find(p => p.id === 'kasganj-mohar')?.price || data.rates.kasganjMohar))
-              : (prev.find(p => p.id === 'kasganj-mohar')?.change || 3694),
-            direction: data.rates.kasganjMohar >= (prev.find(p => p.id === 'kasganj-mohar')?.price || data.rates.kasganjMohar) ? 'up' : 'down',
+            name: 'Gold 22ct',
+            price: gold22ct,
+            change: gold22ct !== (prev.find(p => p.id === 'kasganj-mohar')?.price || gold22ct)
+              ? Math.abs(gold22ct - (prev.find(p => p.id === 'kasganj-mohar')?.price || gold22ct))
+              : (prev.find(p => p.id === 'kasganj-mohar')?.change || 1494),
+            direction: gold22ct >= (prev.find(p => p.id === 'kasganj-mohar')?.price || gold22ct) ? 'up' : 'down',
             badgeType: 'green'
           },
           {
             id: 'silver-coin-10gm',
-            name: 'Silver Coin 10gm',
-            price: data.rates.silverCoin10g,
-            change: data.rates.silverCoin10g !== (prev.find(p => p.id === 'silver-coin-10gm')?.price || data.rates.silverCoin10g)
-              ? Math.abs(data.rates.silverCoin10g - (prev.find(p => p.id === 'silver-coin-10gm')?.price || data.rates.silverCoin10g))
-              : (prev.find(p => p.id === 'silver-coin-10gm')?.change || 40),
-            direction: data.rates.silverCoin10g >= (prev.find(p => p.id === 'silver-coin-10gm')?.price || data.rates.silverCoin10g) ? 'up' : 'down',
+            name: 'Gold 20ct',
+            price: gold20ct,
+            change: gold20ct !== (prev.find(p => p.id === 'silver-coin-10gm')?.price || gold20ct)
+              ? Math.abs(gold20ct - (prev.find(p => p.id === 'silver-coin-10gm')?.price || gold20ct))
+              : (prev.find(p => p.id === 'silver-coin-10gm')?.change || 1358),
+            direction: gold20ct >= (prev.find(p => p.id === 'silver-coin-10gm')?.price || gold20ct) ? 'up' : 'down',
             badgeType: 'plain'
           }
         ]);

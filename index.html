@@ -1774,20 +1774,20 @@
         <div class="admin-card">
           <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--gold-dark);">Live Rates Adjuster</h3>
           <div class="admin-input-group">
-            <label class="admin-label">Gold 999 (₹ / 10gm)</label>
+            <label class="admin-label">Gold (₹ / 10gm)</label>
             <input type="number" class="admin-input" id="adminGold999Input" value="150713">
           </div>
           <div class="admin-input-group">
-            <label class="admin-label">Silver Bank (₹ / 1kg)</label>
+            <label class="admin-label">Silver (₹ / 1kg)</label>
             <input type="number" class="admin-input" id="adminSilverBankInput" value="216281">
           </div>
           <div class="admin-input-group">
-            <label class="admin-label">Kasganj Mohar (₹ / 10gm)</label>
-            <input type="number" class="admin-input" id="adminKasganjMoharInput" value="214118">
+            <label class="admin-label">Gold 22ct (₹ / 10gm)</label>
+            <input type="number" class="admin-input" id="adminKasganjMoharInput" value="138154">
           </div>
           <div class="admin-input-group">
-            <label class="admin-label">Silver Coin 10gm (₹)</label>
-            <input type="number" class="admin-input" id="adminSilverCoinInput" value="2215">
+            <label class="admin-label">Gold 20ct (₹ / 10gm)</label>
+            <input type="number" class="admin-input" id="adminSilverCoinInput" value="125594">
           </div>
           <div class="admin-input-group">
             <label class="admin-label">Store Disclaimer Text</label>
@@ -1899,10 +1899,10 @@
   <script>
     // Initial Bullion Rates & Spreads matching reference screenshot
     let bullionRates = [
-      { id: 'gold-999', name: 'Gold 999', price: 150713, change: 1630, direction: 'up', badgeType: 'accent' },
-      { id: 'silver-bank', name: 'Silver Bank', price: 216281, change: 3732, direction: 'up', badgeType: 'green' },
-      { id: 'kasganj-mohar', name: 'Kasganj Mohar', price: 214118, change: 3694, direction: 'up', badgeType: 'green' },
-      { id: 'silver-coin-10gm', name: 'Silver Coin 10gm', price: 2215, change: 40, direction: 'up', badgeType: 'plain' }
+      { id: 'gold-999', name: 'Gold', price: 150713, change: 1630, direction: 'up', badgeType: 'accent' },
+      { id: 'silver-bank', name: 'Silver', price: 216281, change: 3732, direction: 'up', badgeType: 'green' },
+      { id: 'kasganj-mohar', name: 'Gold 22ct', price: 138154, change: 1494, direction: 'up', badgeType: 'green' },
+      { id: 'silver-coin-10gm', name: 'Gold 20ct', price: 125594, change: 1358, direction: 'up', badgeType: 'plain' }
     ];
 
     let spreads = [
@@ -2329,11 +2329,11 @@
         finalSilver = Math.round(marketBaseRates.silverInrBase + rateConfigurations.silverBankOffset);
       }
 
-      // 3. Kasganj Mohar = Final Gold 999 - local_mohar_offset
-      let finalMohar = Math.round(finalGold - rateConfigurations.localMoharOffset);
+      // 3. Gold 22ct = Final Gold * (22 / 24)
+      let finalMohar = Math.round((finalGold * 22) / 24);
 
-      // 4. Silver Coin 10gm = (Final Silver Bank / 100) + silver_coin_10g_margin
-      let finalCoin = Math.round((finalSilver / 100) + rateConfigurations.silverCoin10gMargin);
+      // 4. Gold 20ct = Final Gold * (20 / 24)
+      let finalCoin = Math.round((finalGold * 20) / 24);
 
       // Track movement deltas (preserves previous trend delta when price is unchanged)
       function trackDelta(id, current, defaultPrevDiff) {
@@ -2357,10 +2357,10 @@
 
       // Update bullionRates array
       bullionRates = [
-        { id: 'gold-999', name: 'Gold 999', price: gMovement.current, change: gMovement.diff, direction: gMovement.direction, badgeType: 'accent' },
-        { id: 'silver-bank', name: 'Silver Bank', price: sMovement.current, change: sMovement.diff, direction: sMovement.direction, badgeType: 'green' },
-        { id: 'kasganj-mohar', name: 'Kasganj Mohar', price: mMovement.current, change: mMovement.diff, direction: mMovement.direction, badgeType: 'green' },
-        { id: 'silver-coin-10gm', name: 'Silver Coin 10gm', price: cMovement.current, change: cMovement.diff, direction: cMovement.direction, badgeType: 'plain' }
+        { id: 'gold-999', name: 'Gold', price: gMovement.current, change: gMovement.diff, direction: gMovement.direction, badgeType: 'accent' },
+        { id: 'silver-bank', name: 'Silver', price: sMovement.current, change: sMovement.diff, direction: sMovement.direction, badgeType: 'green' },
+        { id: 'kasganj-mohar', name: 'Gold 22ct', price: mMovement.current, change: mMovement.diff, direction: mMovement.direction, badgeType: 'green' },
+        { id: 'silver-coin-10gm', name: 'Gold 20ct', price: cMovement.current, change: cMovement.diff, direction: cMovement.direction, badgeType: 'plain' }
       ];
 
       // Update Spreads using configured bid_ask_spread
@@ -2441,8 +2441,8 @@
                   const silverG = m.mcx_silver || m.ibja_silver || (m.silver * 1.22);
                   const g999 = Math.round(goldG * 10);
                   const sBank = Math.round(silverG * 1000);
-                  const kMohar = g999 - 2163;
-                  const sCoin = Math.round(sBank / 100) + 52;
+                  const kMohar = Math.round((g999 * 22) / 24);
+                  const sCoin = Math.round((g999 * 20) / 24);
                   const TROY = 31.1034768;
 
                   apiData = {
@@ -2484,8 +2484,8 @@
         if (apiData && apiData.rates) {
           const finalGold = Number(apiData.rates.gold999);
           const finalSilver = Number(apiData.rates.silverBank);
-          const finalMohar = Number(apiData.rates.kasganjMohar);
-          const finalCoin = Number(apiData.rates.silverCoin10g);
+          const finalMohar = Number(apiData.rates.gold22ct ?? Math.round((finalGold * 22) / 24));
+          const finalCoin = Number(apiData.rates.gold20ct ?? Math.round((finalGold * 20) / 24));
 
           marketBaseRates.goldInrBase = finalGold - rateConfigurations.gold999Offset;
           marketBaseRates.silverInrBase = finalSilver - rateConfigurations.silverBankOffset;
@@ -2516,10 +2516,10 @@
           const cMovement = trackDelta('silver-coin-10gm', finalCoin, 40);
 
           bullionRates = [
-            { id: 'gold-999', name: 'Gold 999', price: gMovement.current, change: gMovement.diff, direction: gMovement.direction, badgeType: 'accent' },
-            { id: 'silver-bank', name: 'Silver Bank', price: sMovement.current, change: sMovement.diff, direction: sMovement.direction, badgeType: 'green' },
-            { id: 'kasganj-mohar', name: 'Kasganj Mohar', price: mMovement.current, change: mMovement.diff, direction: mMovement.direction, badgeType: 'green' },
-            { id: 'silver-coin-10gm', name: 'Silver Coin 10gm', price: cMovement.current, change: cMovement.diff, direction: cMovement.direction, badgeType: 'plain' }
+            { id: 'gold-999', name: 'Gold', price: gMovement.current, change: gMovement.diff, direction: gMovement.direction, badgeType: 'accent' },
+            { id: 'silver-bank', name: 'Silver', price: sMovement.current, change: sMovement.diff, direction: sMovement.direction, badgeType: 'green' },
+            { id: 'kasganj-mohar', name: 'Gold 22ct', price: mMovement.current, change: mMovement.diff, direction: mMovement.direction, badgeType: 'green' },
+            { id: 'silver-coin-10gm', name: 'Gold 20ct', price: cMovement.current, change: cMovement.diff, direction: cMovement.direction, badgeType: 'plain' }
           ];
 
           if (apiData.spreads && apiData.spreads.length) {

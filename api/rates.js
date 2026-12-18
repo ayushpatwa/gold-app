@@ -47,10 +47,10 @@ export default async function handler(req, res) {
         const finalGold999 = Math.round(Number(gold.ltp));
         // MCX Silver is priced per 1 kilogram
         const finalSilverBank = Math.round(Number(silver.ltp));
-        // Kasganj Mohar: Local Mohar Offset (approx ₹2,163)
-        const finalKasganjMohar = finalGold999 - 2163;
-        // Silver Coin 10gm: (Silver Bank / 100) + Coin Margin
-        const finalSilverCoin10g = Math.round(finalSilverBank / 100) + 52;
+        // Gold 22ct: 22/24 purity of MCX Gold
+        const finalGold22ct = Math.round((finalGold999 * 22) / 24);
+        // Gold 20ct: 20/24 purity of MCX Gold
+        const finalGold20ct = Math.round((finalGold999 * 20) / 24);
 
         // Depth-based or standard bid/ask spreads
         const goldBestBid = gold.depth?.buy?.[0]?.price || finalGold999 - 52;
@@ -114,8 +114,10 @@ export default async function handler(req, res) {
           rates: {
             gold999: finalGold999,
             silverBank: finalSilverBank,
-            kasganjMohar: finalKasganjMohar,
-            silverCoin10g: finalSilverCoin10g
+            gold22ct: finalGold22ct,
+            gold20ct: finalGold20ct,
+            kasganjMohar: finalGold22ct,
+            silverCoin10g: finalGold20ct
           },
           spreads
         };
@@ -157,8 +159,8 @@ export default async function handler(req, res) {
     const silverPerGramInr = metals.mcx_silver || metals.ibja_silver || metals.silver * 1.22;
     const finalSilverBank = Math.round(silverPerGramInr * 1000);
 
-    const finalKasganjMohar = finalGold999 - 2163;
-    const finalSilverCoin10g = Math.round(finalSilverBank / 100) + 52;
+    const finalGold22ct = Math.round((finalGold999 * 22) / 24);
+    const finalGold20ct = Math.round((finalGold999 * 20) / 24);
 
     const TROY_OUNCE = 31.1034768;
     const goldUsd = Number(((metals.gold * TROY_OUNCE) / usdInr).toFixed(2));
@@ -221,8 +223,10 @@ export default async function handler(req, res) {
       rates: {
         gold999: finalGold999,
         silverBank: finalSilverBank,
-        kasganjMohar: finalKasganjMohar,
-        silverCoin10g: finalSilverCoin10g
+        gold22ct: finalGold22ct,
+        gold20ct: finalGold20ct,
+        kasganjMohar: finalGold22ct,
+        silverCoin10g: finalGold20ct
       },
       spreads
     };
