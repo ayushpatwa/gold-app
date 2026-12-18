@@ -248,25 +248,31 @@
       padding-top: 0;
     }
 
-    @keyframes glowGreenBox {
+    @keyframes flashGreenBox {
       0% {
-        background: rgba(30, 126, 52, 0.18);
-        box-shadow: 0 0 0 1.5px rgba(30, 126, 52, 0.65), 0 0 16px rgba(30, 126, 52, 0.4);
+        background: #DCFCE7;
+        color: #15803D;
+      }
+      70% {
+        background: #EAF6ED;
+        color: #1E7E34;
       }
       100% {
         background: transparent;
-        box-shadow: 0 0 0 1px transparent, 0 0 0 transparent;
       }
     }
 
-    @keyframes glowRedBox {
+    @keyframes flashRedBox {
       0% {
-        background: rgba(201, 51, 51, 0.16);
-        box-shadow: 0 0 0 1.5px rgba(201, 51, 51, 0.65), 0 0 16px rgba(201, 51, 51, 0.4);
+        background: #FEE2E2;
+        color: #B91C1C;
+      }
+      70% {
+        background: #FCEAE9;
+        color: #C93333;
       }
       100% {
         background: transparent;
-        box-shadow: 0 0 0 1px transparent, 0 0 0 transparent;
       }
     }
 
@@ -276,7 +282,7 @@
       padding-right: 10px;
       margin-left: -10px;
       margin-right: -10px;
-      animation: glowGreenBox 1.5s ease-out forwards;
+      animation: flashGreenBox 1.2s ease-out forwards;
     }
 
     .rate-row-item.glow-down {
@@ -285,17 +291,15 @@
       padding-right: 10px;
       margin-left: -10px;
       margin-right: -10px;
-      animation: glowRedBox 1.5s ease-out forwards;
+      animation: flashRedBox 1.2s ease-out forwards;
     }
 
     .spread-pill.glow-up {
-      box-shadow: 0 0 0 1.5px rgba(30, 126, 52, 0.7), 0 0 12px rgba(30, 126, 52, 0.45);
-      transition: box-shadow 1.5s ease-out;
+      animation: flashGreenBox 1.2s ease-out forwards;
     }
 
     .spread-pill.glow-down {
-      box-shadow: 0 0 0 1.5px rgba(201, 51, 51, 0.7), 0 0 12px rgba(201, 51, 51, 0.45);
-      transition: box-shadow 1.5s ease-out;
+      animation: flashRedBox 1.2s ease-out forwards;
     }
 
     .rate-name {
@@ -396,12 +400,12 @@
       font-variant-numeric: tabular-nums;
     }
     .spread-pill.soft-red {
-      background: #FCEAE9;
-      color: #C93333;
+      background: transparent;
+      color: #1F1B17;
     }
     .spread-pill.soft-green {
-      background: #EAF6ED;
-      color: #1E7E34;
+      background: transparent;
+      color: #1F1B17;
     }
     .spread-pill.plain-inr {
       background: transparent;
@@ -2115,14 +2119,15 @@
         let badgeHtml = '';
 
         const arrowSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;"><polyline points="18 15 12 9 6 15" transform="${item.direction === 'up' ? '' : 'rotate(180 12 12)'}"></polyline></svg>`;
+        const trendColor = item.direction === 'up' ? '#1E7E34' : '#C93333';
 
         if (item.badgeType === 'accent') {
-          priceHtml = `<span class="rate-price red-accent">₹${formatINR(item.price)}</span>`;
-          badgeHtml = `<span class="rate-pill-badge plain-pill" style="color: #1E7E34;">${arrowSvg} ₹${formatINR(item.change)}</span>`;
+          priceHtml = `<span class="rate-price">₹${formatINR(item.price)}</span>`;
+          badgeHtml = `<span class="rate-pill-badge plain-pill" style="color: ${trendColor};">${arrowSvg} ₹${formatINR(item.change)}</span>`;
         } else if (item.badgeType === 'green') {
           priceHtml = ``;
           badgeHtml = `
-            <div class="rate-pill-badge green-pill">
+            <div class="rate-pill-badge ${item.direction === 'up' ? 'green-pill' : 'red-pill'}">
               <span>₹${formatINR(item.price)}</span>
               ${arrowSvg}
               <span>₹${formatINR(item.change)}</span>
@@ -2130,7 +2135,7 @@
           `;
         } else {
           priceHtml = `<span class="rate-price">₹${formatINR(item.price)}</span>`;
-          badgeHtml = `<span class="rate-pill-badge plain-pill" style="color: #1E7E34;">${arrowSvg} ₹${formatINR(item.change)}</span>`;
+          badgeHtml = `<span class="rate-pill-badge plain-pill" style="color: ${trendColor};">${arrowSvg} ₹${formatINR(item.change)}</span>`;
         }
 
         return `
@@ -2482,17 +2487,7 @@
         let apiData = null;
         const now = Date.now();
 
-        // Check short local cache (valid for 15s) unless forced refresh
-        const cachedRaw = localStorage.getItem('rsj_live_rates_cache');
-        if (!forceRefresh && cachedRaw) {
-          try {
-            const parsed = JSON.parse(cachedRaw);
-            if (now - parsed.timestamp < 15000 && parsed.rates) {
-              apiData = parsed;
-            }
-          } catch(e) {}
-        }
-
+        // Always fetch fresh live rates from /api/rates (server handles 2s caching)
         if (!apiData) {
           // 1. Primary: Serverless /api/rates (Angel One SmartAPI Live MCX)
           try {
@@ -2792,10 +2787,10 @@
       // Automatically fetch real live market rates on startup
       fetchRealMarketRates(true);
 
-      // Auto-refresh real market rates every 10 seconds
+      // Auto-refresh real market rates every 2.5 seconds
       setInterval(() => {
         fetchRealMarketRates(false);
-      }, 10000);
+      }, 2500);
 
       // Real-time clock in iPhone status bar
       setInterval(() => {
