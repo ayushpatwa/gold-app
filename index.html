@@ -2619,14 +2619,20 @@
           ];
 
           if (apiData.spreads && apiData.spreads.length) {
-            spreads = apiData.spreads.map(s => ({
-              source: s.source,
-              bid: s.isCurrency ? s.bid : formatINR(s.bid),
-              ask: s.isCurrency ? s.ask : formatINR(s.ask),
-              bidStatus: s.bidStatus,
-              askStatus: s.askStatus,
-              isCurrency: s.isCurrency
-            }));
+            spreads = apiData.spreads.map(s => {
+              const isUsd = s.source.includes('$');
+              const fmt = (v) => isUsd
+                ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                : (s.isCurrency ? Number(v).toFixed(2) : formatINR(v));
+              return {
+                source: s.source,
+                bid: fmt(s.bid),
+                ask: fmt(s.ask),
+                bidStatus: s.bidStatus,
+                askStatus: s.askStatus,
+                isCurrency: s.isCurrency
+              };
+            });
           }
 
           renderBullionRates();

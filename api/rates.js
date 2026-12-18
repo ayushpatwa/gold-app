@@ -199,10 +199,32 @@ async function fetchYahooPrice(symbol) {
   return Number(price);
 }
 
+async function fetchSwissquoteSpot(pair) {
+  const url = `https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${pair}`;
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`Swissquote ${pair} HTTP ${res.status}`);
+  const data = await res.json();
+  const profile = data?.[0]?.spreadProfilePrices?.[0];
+  if (!profile || !profile.bid || !profile.ask) {
+    throw new Error(`Invalid Swissquote data for ${pair}`);
+  }
+  return { bid: Number(profile.bid), ask: Number(profile.ask) };
+}
+
+async function fetchGoldApiSpot(symbol) {
+  const res = await fetch(`https://api.gold-api.com/price/${symbol}`, {
+    headers: { Accept: 'application/json' }
+  });
+  if (!res.ok) throw new Error(`gold-api ${symbol} HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data?.price) throw new Error(`Invalid gold-api price for ${symbol}`);
+  return Number(data.price);
+}
+
 async function fetchGlobalUsdRates(fallbackGoldInr, fallbackSilverInr) {
-  const [goldRes, silverRes, inrRes] = await Promise.allSettled([
-    fetchYahooPrice('GC=F'),
-    fetchYahooPrice('SI=F'),
+  const [sqGoldRes, sqSilverRes, inrRes] = await Promise.allSettled([
+    fetchSwissquoteSpot('XAU/USD'),
+    fetchSwissquoteSpot('XAG/USD'),
     fetchYahooPrice('INR=X')
   ]);
 
@@ -218,19 +240,47 @@ async function fetchGlobalUsdRates(fallbackGoldInr, fallbackSilverInr) {
   }
   usdInr = usdInr || 92.3;
 
-  const goldUsd =
-    goldRes.status === 'fulfilled'
-      ? goldRes.value
-      : Number((((fallbackGoldInr / 10) * 31.1034768) / usdInr).toFixed(2));
+  let goldBid;
+  let goldAsk;
+  if (sqGoldRes.status === 'fulfilled') {
+    goldBid = sqGoldRes.value.bid;
+    goldAsk = sqGoldRes.value.ask;
+  } else {
+    try {
+      const p = await fetchGoldApiSpot('XAU');
+      goldBid = p;
+      goldAsk = p + 0.35;
+    } catch {
+      const calc = ((fallbackGoldInr / 10) * 31.1034768) / usdInr;
+      goldBid = calc;
+      goldAsk = calc + 0.35;
+    }
+  }
 
-  const silverUsd =
-    silverRes.status === 'fulfilled'
-      ? silverRes.value
-      : Number((((fallbackSilverInr / 1000) * 31.1034768) / usdInr).toFixed(2));
+  let silverBid;
+  let silverAsk;
+  if (sqSilverRes.status === 'fulfilled') {
+    silverBid = sqSilverRes.value.bid;
+    silverAsk = sqSilverRes.value.ask;
+  } else {
+    try {
+      const p = await fetchGoldApiSpot('XAG');
+      silverBid = p;
+      silverAsk = p + 0.03;
+    } catch {
+      const calc = ((fallbackSilverInr / 1000) * 31.1034768) / usdInr;
+      silverBid = calc;
+      silverAsk = calc + 0.03;
+    }
+  }
 
   return {
-    goldUsd: Number(goldUsd.toFixed(2)),
-    silverUsd: Number(silverUsd.toFixed(2)),
+    goldBid: Number(goldBid.toFixed(2)),
+    goldAsk: Number(goldAsk.toFixed(2)),
+    silverBid: Number(silverBid.toFixed(2)),
+    silverAsk: Number(silverAsk.toFixed(2)),
+    goldUsd: Number(goldBid.toFixed(2)),
+    silverUsd: Number(silverBid.toFixed(2)),
     usdInr: Number(usdInr.toFixed(2))
   };
 }
@@ -419,15 +469,15 @@ export default async function handler(req, res) {
           },
           {
             source: 'Gold ($)',
-            bid: globalUsd.goldUsd.toFixed(2),
-            ask: (globalUsd.goldUsd + 0.35).toFixed(2),
+            bid: globalUsd.goldBid.toFixed(2),
+            ask: globalUsd.goldAsk.toFixed(2),
             bidStatus: 'soft-red',
             askStatus: 'soft-red'
           },
           {
             source: 'Silver ($)',
-            bid: globalUsd.silverUsd.toFixed(2),
-            ask: (globalUsd.silverUsd + 0.03).toFixed(2),
+            bid: globalUsd.silverBid.toFixed(2),
+            ask: globalUsd.silverAsk.toFixed(2),
             bidStatus: 'soft-red',
             askStatus: 'soft-red'
           },
