@@ -1730,6 +1730,17 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B0A89F" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
           </div>
 
+          <div class="menu-item-row" onclick="toggleAdminPanel()">
+            <div class="menu-item-icon-circle">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div class="menu-item-content">
+              <div class="menu-item-title">Admin Portal</div>
+              <div class="menu-item-subtitle">Login to adjust live rate margins</div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B0A89F" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
           <div class="menu-item-row">
             <div class="menu-item-icon-circle">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -1749,61 +1760,84 @@
 
       <!-- 5. ADMIN / CMS WORKFLOW -->
       <section class="screen" id="adminScreen">
-        <div class="detail-top-nav">
+        <div class="detail-top-nav" style="display:flex; justify-content:space-between; align-items:center;">
           <button class="detail-back-btn" onclick="navigateToTab('rates')">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>Exit Admin Mode</span>
+            <span>Back to Rates</span>
+          </button>
+          <button id="adminLogoutBtn" class="detail-back-btn" style="display:none; color:#B42318;" onclick="logoutAdmin()">
+            <span>Logout</span>
           </button>
         </div>
 
-        <h2 style="font-family: var(--font-serif); font-size: 24px; margin-bottom: 6px;">Store Manager CMS</h2>
-        <p style="font-size: 13px; color: #736C63; margin-bottom: 16px;">Publish new jewellery designs, adjust live market margins, and update store tickers instantly.</p>
+        <h2 style="font-family: var(--font-serif); font-size: 24px; margin-bottom: 6px;">Admin Portal</h2>
+        <p style="font-size: 13px; color: #736C63; margin-bottom: 16px;">Add or subtract margin amounts on top of live MCX rates.</p>
 
-        <!-- Free Live API Ingestion Test Card -->
-        <div class="admin-card" style="border: 1.5px solid var(--gold-border); background: linear-gradient(135deg, #FFFDF9 0%, #F5EFE6 100%);">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-            <h3 style="font-size: 16px; color: var(--gold-dark); margin: 0;">🌐 Free Live Market API</h3>
-            <span style="font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #EAF6ED; color: #1E6B37;">100% Free · No Key</span>
+        <!-- Admin Login Box -->
+        <div id="adminLoginBox" class="admin-card">
+          <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--gold-dark);">🔐 Admin Login</h3>
+          <div class="admin-input-group">
+            <label class="admin-label">Username</label>
+            <input type="text" class="admin-input" id="adminLoginUser" placeholder="Enter username" autocomplete="username">
           </div>
-          <p style="font-size: 12px; color: #666; margin-bottom: 12px; line-height: 1.4;">
-            Fetch real spot rates from <strong>gold-api.com</strong> (XAU/INR & XAG/INR). Click below to fetch and apply directly to your Kasganj showroom rates.
-          </p>
-          <div id="liveApiStatusBanner" style="font-size: 12px; font-weight: 500; color: #444; background: #FFF; padding: 8px 12px; border-radius: 8px; border: 1px solid #E5E0D8; margin-bottom: 12px;">
-            Ready to test live feed.
+          <div class="admin-input-group">
+            <label class="admin-label">Password</label>
+            <input type="password" class="admin-input" id="adminLoginPass" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')loginAdmin()">
           </div>
-          <button id="btnFetchFreeApi" class="btn-admin-save" style="background: #23201C; color: #FFF;" onclick="fetchAndApplyFreeLiveApi()">
-            ⚡ Fetch & Populate Live Market Rates
-          </button>
+          <div id="adminLoginError" style="display:none; font-size:12.5px; color:#B42318; background:#FCEAE9; padding:8px 10px; border-radius:8px; margin-bottom:10px;"></div>
+          <button id="adminLoginBtn" class="btn-admin-save" onclick="loginAdmin()">Sign In to Admin Portal</button>
         </div>
 
-        <!-- Bullion Rates Live Margins Adjuster -->
-        <div class="admin-card">
-          <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--gold-dark);">Live Rates Adjuster</h3>
-          <div class="admin-input-group">
-            <label class="admin-label">Gold (₹ / 10gm)</label>
-            <input type="number" class="admin-input" id="adminGold999Input" value="150713">
+        <!-- Authenticated Admin Dashboard -->
+        <div id="adminDashboardBox" style="display:none;">
+          <!-- Live Rate Amount Adder -->
+          <div class="admin-card">
+            <h3 style="font-size: 16px; margin-bottom: 6px; color: var(--gold-dark);">Add Amount to Live MCX Rates</h3>
+            <p style="font-size: 12px; color: #736C63; margin-bottom: 14px;">Enter positive (+500) or negative (-200) amounts in ₹ to add onto the real MCX rate.</p>
+
+            <div class="admin-input-group">
+              <label class="admin-label">Gold Add Amount (₹ / 10gm) · <span id="adminBaseGoldLabel" style="color:#8F661B;">Base: --</span></label>
+              <input type="number" class="admin-input" id="adminGoldOffsetInput" value="0" oninput="updateAdminPreview()">
+              <div id="adminFinalGoldPreview" style="font-size:12px; color:#1E7E34; margin-top:4px; font-weight:600;"></div>
+            </div>
+
+            <div class="admin-input-group">
+              <label class="admin-label">Silver Add Amount (₹ / 1kg) · <span id="adminBaseSilverLabel" style="color:#8F661B;">Base: --</span></label>
+              <input type="number" class="admin-input" id="adminSilverOffsetInput" value="0" oninput="updateAdminPreview()">
+              <div id="adminFinalSilverPreview" style="font-size:12px; color:#1E7E34; margin-top:4px; font-weight:600;"></div>
+            </div>
+
+            <div class="admin-input-group">
+              <label class="admin-label">Gold 22ct Extra Amount (₹ / 10gm)</label>
+              <input type="number" class="admin-input" id="adminGold22ctOffsetInput" value="0" oninput="updateAdminPreview()">
+              <div id="adminFinal22ctPreview" style="font-size:12px; color:#1E7E34; margin-top:4px; font-weight:600;"></div>
+            </div>
+
+            <div class="admin-input-group">
+              <label class="admin-label">Gold 20ct Extra Amount (₹ / 10gm)</label>
+              <input type="number" class="admin-input" id="adminGold20ctOffsetInput" value="0" oninput="updateAdminPreview()">
+              <div id="adminFinal20ctPreview" style="font-size:12px; color:#1E7E34; margin-top:4px; font-weight:600;"></div>
+            </div>
+
+            <div id="adminSaveStatus" style="display:none; font-size:12.5px; padding:8px 10px; border-radius:8px; margin-bottom:10px;"></div>
+
+            <button id="adminSaveOffsetsBtn" class="btn-admin-save" onclick="saveAdminOffsetsToServer()">Save & Apply to Live Rates</button>
+            <button class="btn-admin-save" style="background:#EFECE6; color:#27231F; margin-top:8px;" onclick="resetAdminOffsets()">Reset All Amounts to 0</button>
           </div>
-          <div class="admin-input-group">
-            <label class="admin-label">Silver (₹ / 1kg)</label>
-            <input type="number" class="admin-input" id="adminSilverBankInput" value="216281">
+
+          <!-- Store Disclaimer Adjuster -->
+          <div class="admin-card">
+            <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--gold-dark);">Store Disclaimer</h3>
+            <div class="admin-input-group">
+              <label class="admin-label">Store Disclaimer Text</label>
+              <input type="text" class="admin-input" id="adminDisclaimerInput" value="Indicative rates only. Confirm at store. We don’t sell bullion.">
+            </div>
+            <button class="btn-admin-save" onclick="saveAdminDisclaimer()">Update Disclaimer</button>
           </div>
-          <div class="admin-input-group">
-            <label class="admin-label">Gold 22ct (₹ / 10gm)</label>
-            <input type="number" class="admin-input" id="adminKasganjMoharInput" value="138154">
-          </div>
-          <div class="admin-input-group">
-            <label class="admin-label">Gold 20ct (₹ / 10gm)</label>
-            <input type="number" class="admin-input" id="adminSilverCoinInput" value="125594">
-          </div>
-          <div class="admin-input-group">
-            <label class="admin-label">Store Disclaimer Text</label>
-            <input type="text" class="admin-input" id="adminDisclaimerInput" value="Indicative rates only. Confirm at store. We don’t sell bullion.">
-          </div>
-          <button class="btn-admin-save" onclick="saveAdminRates()">Broadcast Rate Update</button>
         </div>
 
-        <!-- Add New Jewellery Design Card -->
-        <div class="admin-card">
+          <!-- Add New Jewellery Design Card -->
+          <div class="admin-card">
           <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--gold-dark);">Publish New Design</h3>
           <div class="admin-input-group">
             <label class="admin-label">Product Title</label>
@@ -1855,6 +1889,7 @@
           <button class="btn-admin-save" style="background: #1F9D55;" onclick="publishNewJewelleryProduct()">Publish Jewellery Item</button>
         </div>
 
+        </div>
       </section>
 
     </main>
@@ -2568,14 +2603,11 @@
             updatedLabel.innerHTML = `🟢 <strong>${providerLabel}</strong> · Synced at <strong>${apiData.formattedTime || 'Just now'}</strong>`;
           }
 
-          const inputGold = document.getElementById('adminGold999Input');
-          if (inputGold) inputGold.value = finalGold;
-          const inputSilver = document.getElementById('adminSilverBankInput');
-          if (inputSilver) inputSilver.value = finalSilver;
-          const inputMohar = document.getElementById('adminKasganjMoharInput');
-          if (inputMohar) inputMohar.value = finalMohar;
-          const inputCoin = document.getElementById('adminSilverCoinInput');
-          if (inputCoin) inputCoin.value = finalCoin;
+          if (apiData.baseRates) {
+            latestBaseMcx.gold = Number(apiData.baseRates.gold999 || finalGold);
+            latestBaseMcx.silver = Number(apiData.baseRates.silverBank || finalSilver);
+            updateAdminPreview();
+          }
         }
       } catch (err) {
         console.error('Error in fetchRealMarketRates:', err);
@@ -2584,43 +2616,201 @@
       }
     }
 
-    // Admin Panel CMS Handlers
+    // Admin Portal Auth & Offset Handlers
+    let latestBaseMcx = { gold: 0, silver: 0 };
+
+    function getAdminToken() {
+      return sessionStorage.getItem('rsj_admin_token') || '';
+    }
+
+    function syncAdminAuthUi() {
+      const token = getAdminToken();
+      const loginBox = document.getElementById('adminLoginBox');
+      const dashBox = document.getElementById('adminDashboardBox');
+      const logoutBtn = document.getElementById('adminLogoutBtn');
+      if (token) {
+        if (loginBox) loginBox.style.display = 'none';
+        if (dashBox) dashBox.style.display = 'block';
+        if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+        loadAdminOffsetsFromServer();
+      } else {
+        if (loginBox) loginBox.style.display = 'block';
+        if (dashBox) dashBox.style.display = 'none';
+        if (logoutBtn) logoutBtn.style.display = 'none';
+      }
+    }
+
     function toggleAdminPanel() {
       const adminScreen = document.getElementById('adminScreen');
       if (adminScreen.classList.contains('active')) {
         navigateToTab('rates');
       } else {
         navigateToTab('admin');
+        syncAdminAuthUi();
       }
     }
 
-    function saveAdminRates() {
-      const goldVal = parseInt(document.getElementById('adminGold999Input').value, 10);
-      const silverBankVal = parseInt(document.getElementById('adminSilverBankInput').value, 10);
-      const kasganjMoharVal = parseInt(document.getElementById('adminKasganjMoharInput').value, 10);
-      const silverCoinVal = parseInt(document.getElementById('adminSilverCoinInput').value, 10);
+    async function loginAdmin() {
+      const username = document.getElementById('adminLoginUser').value.trim();
+      const password = document.getElementById('adminLoginPass').value;
+      const errEl = document.getElementById('adminLoginError');
+      const btn = document.getElementById('adminLoginBtn');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        const res = await fetch('/api/rates', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'login', username, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.token) {
+          throw new Error(data.error || 'Login failed');
+        }
+        sessionStorage.setItem('rsj_admin_token', data.token);
+        if (data.offsets) applyOffsetsToInputs(data.offsets);
+        syncAdminAuthUi();
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Admin Portal';
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('rsj_admin_token');
+      syncAdminAuthUi();
+    }
+
+    function applyOffsetsToInputs(offsets) {
+      document.getElementById('adminGoldOffsetInput').value = offsets.goldOffset ?? 0;
+      document.getElementById('adminSilverOffsetInput').value = offsets.silverOffset ?? 0;
+      document.getElementById('adminGold22ctOffsetInput').value = offsets.gold22ctOffset ?? 0;
+      document.getElementById('adminGold20ctOffsetInput').value = offsets.gold20ctOffset ?? 0;
+      updateAdminPreview();
+    }
+
+    async function loadAdminOffsetsFromServer() {
+      const token = getAdminToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/rates?mode=admin', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.status === 401) {
+          logoutAdmin();
+          return;
+        }
+        const data = await res.json();
+        if (data.success && data.offsets) {
+          applyOffsetsToInputs(data.offsets);
+        }
+      } catch {}
+    }
+
+    function updateAdminPreview() {
+      const gOff = Number(document.getElementById('adminGoldOffsetInput')?.value || 0);
+      const sOff = Number(document.getElementById('adminSilverOffsetInput')?.value || 0);
+      const g22Off = Number(document.getElementById('adminGold22ctOffsetInput')?.value || 0);
+      const g20Off = Number(document.getElementById('adminGold20ctOffsetInput')?.value || 0);
+
+      const baseG = latestBaseMcx.gold || 0;
+      const baseS = latestBaseMcx.silver || 0;
+      const finalG = baseG + gOff;
+      const finalS = baseS + sOff;
+      const final22 = Math.round((finalG * 22) / 24) + g22Off;
+      const final20 = Math.round((finalG * 20) / 24) + g20Off;
+
+      const bG = document.getElementById('adminBaseGoldLabel');
+      const bS = document.getElementById('adminBaseSilverLabel');
+      if (bG) bG.textContent = baseG ? `Base: ₹${formatINR(baseG)}` : 'Base: --';
+      if (bS) bS.textContent = baseS ? `Base: ₹${formatINR(baseS)}` : 'Base: --';
+
+      const pG = document.getElementById('adminFinalGoldPreview');
+      const pS = document.getElementById('adminFinalSilverPreview');
+      const p22 = document.getElementById('adminFinal22ctPreview');
+      const p20 = document.getElementById('adminFinal20ctPreview');
+      if (pG && baseG) pG.textContent = `Final Gold: ₹${formatINR(finalG)}`;
+      if (pS && baseS) pS.textContent = `Final Silver: ₹${formatINR(finalS)}`;
+      if (p22 && baseG) p22.textContent = `Final Gold 22ct: ₹${formatINR(final22)}`;
+      if (p20 && baseG) p20.textContent = `Final Gold 20ct: ₹${formatINR(final20)}`;
+    }
+
+    async function saveAdminOffsetsToServer() {
+      const token = getAdminToken();
+      const statusEl = document.getElementById('adminSaveStatus');
+      const btn = document.getElementById('adminSaveOffsetsBtn');
+      const offsets = {
+        goldOffset: Number(document.getElementById('adminGoldOffsetInput').value || 0),
+        silverOffset: Number(document.getElementById('adminSilverOffsetInput').value || 0),
+        gold22ctOffset: Number(document.getElementById('adminGold22ctOffsetInput').value || 0),
+        gold20ctOffset: Number(document.getElementById('adminGold20ctOffsetInput').value || 0)
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      statusEl.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/rates', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ action: 'saveOffsets', offsets })
+        });
+        const data = await res.json();
+        if (res.status === 401) {
+          logoutAdmin();
+          throw new Error('Session expired. Please log in again.');
+        }
+        if (!res.ok || !data.success) throw new Error(data.error || 'Save failed');
+
+        statusEl.style.display = 'block';
+        statusEl.style.background = '#EAF6ED';
+        statusEl.style.color = '#1E7E34';
+        statusEl.textContent = 'Saved! Live rates updated.';
+        await fetchRealMarketRates(true);
+      } catch (e) {
+        statusEl.style.display = 'block';
+        statusEl.style.background = '#FCEAE9';
+        statusEl.style.color = '#B42318';
+        statusEl.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save & Apply to Live Rates';
+      }
+    }
+
+    async function resetAdminOffsets() {
+      const token = getAdminToken();
+      const res = await fetch('/api/rates', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ action: 'resetOffsets' })
+      });
+      const data = await res.json();
+      if (data.success && data.offsets) {
+        applyOffsetsToInputs(data.offsets);
+        await fetchRealMarketRates(true);
+      }
+    }
+
+    function saveAdminDisclaimer() {
       const disclaimerVal = document.getElementById('adminDisclaimerInput').value;
-
-      if (!isNaN(goldVal)) {
-        rateConfigurations.isManualOverride = true;
-        rateConfigurations.overrideGoldRate = goldVal;
-      }
-      if (!isNaN(silverBankVal)) {
-        rateConfigurations.isManualOverride = true;
-        rateConfigurations.overrideSilverRate = silverBankVal;
-      }
-      if (!isNaN(kasganjMoharVal)) {
-        rateConfigurations.localMoharOffset = (goldVal || marketBaseRates.goldInrBase + rateConfigurations.gold999Offset) - kasganjMoharVal;
-      }
-
       if (disclaimerVal) {
         rateConfigurations.storeNotice = disclaimerVal;
         document.getElementById('disclaimerNoticeText').innerHTML = disclaimerVal.replace('We don’t sell bullion.', '<strong>We don’t sell bullion.</strong>');
+        alert('Disclaimer updated.');
       }
-
-      computeHybridRates();
-      alert('Rates broadcasted live! Changes are now reflecting on the main bullion ticker.');
-      navigateToTab('rates');
     }
 
     async function fetchAndApplyFreeLiveApi(interactive = true) {
@@ -2761,6 +2951,11 @@
             brandTitleEl.classList.remove('switching');
           }, 350);
         }, 4500);
+      }
+      // Allow direct #admin or /admin access
+      if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
+        navigateToTab('admin');
+        syncAdminAuthUi();
       }
     });
   </script>

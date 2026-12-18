@@ -1,9 +1,129 @@
 // api/rates.js - Real-time Bullion API Endpoint for Vercel
 // Supports Angel One SmartAPI (Live MCX) with fallback to Metals.dev
 
+import crypto from 'crypto';
+import fs from 'fs';
 import { fetchAngelOneCommodities } from './angelone.js';
 
 const METALS_DEV_API_KEY = process.env.METALS_DEV_API_KEY || 'RTRSCDVC6TWMUUWHFTVQ955WHFTVQ';
+const TMP_OFFSETS_FILE = '/tmp/rsj-admin-offsets.json';
+
+let adminOffsets = {
+  goldOffset: Number(process.env.ADMIN_GOLD_OFFSET || 0),
+  silverOffset: Number(process.env.ADMIN_SILVER_OFFSET || 0),
+  gold22ctOffset: Number(process.env.ADMIN_GOLD22CT_OFFSET || 0),
+  gold20ctOffset: Number(process.env.ADMIN_GOLD20CT_OFFSET || 0)
+};
+
+function getAdminSecret() {
+  return process.env.ADMIN_SECRET || process.env.ANGEL_API_KEY || 'rcj-gold-admin-secret';
+}
+
+function createAdminToken(username) {
+  const payload = Buffer.from(
+    JSON.stringify({ user: username, exp: Date.now() + 24 * 60 * 60 * 1000 })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getAdminSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAdminToken(authHeader) {
+  const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  const expectedSig = crypto.createHmac('sha256', getAdminSecret()).update(payload).digest('base64url');
+  if (sig !== expectedSig) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function readJsonBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch { return {}; }
+  }
+  return new Promise((resolve) => {
+    let raw = '';
+    req.on('data', (chunk) => (raw += chunk));
+    req.on('end', () => {
+      try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve({}); }
+    });
+    req.on('error', () => resolve({}));
+  });
+}
+
+async function loadAdminOffsets() {
+  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (kvUrl && kvToken) {
+    try {
+      const r = await fetch(`${kvUrl}/get/rsj_admin_offsets`, {
+        headers: { Authorization: `Bearer ${kvToken}` }
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j?.result) {
+          const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
+          adminOffsets = {
+            goldOffset: Number(parsed.goldOffset || 0),
+            silverOffset: Number(parsed.silverOffset || 0),
+            gold22ctOffset: Number(parsed.gold22ctOffset || 0),
+            gold20ctOffset: Number(parsed.gold20ctOffset || 0)
+          };
+          return adminOffsets;
+        }
+      }
+    } catch {}
+  }
+
+  try {
+    if (fs.existsSync(TMP_OFFSETS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(TMP_OFFSETS_FILE, 'utf8'));
+      adminOffsets = {
+        goldOffset: Number(parsed.goldOffset || 0),
+        silverOffset: Number(parsed.silverOffset || 0),
+        gold22ctOffset: Number(parsed.gold22ctOffset || 0),
+        gold20ctOffset: Number(parsed.gold20ctOffset || 0)
+      };
+    }
+  } catch {}
+
+  return adminOffsets;
+}
+
+async function saveAdminOffsets(nextOffsets) {
+  adminOffsets = {
+    goldOffset: Math.round(Number(nextOffsets.goldOffset || 0)),
+    silverOffset: Math.round(Number(nextOffsets.silverOffset || 0)),
+    gold22ctOffset: Math.round(Number(nextOffsets.gold22ctOffset || 0)),
+    gold20ctOffset: Math.round(Number(nextOffsets.gold20ctOffset || 0))
+  };
+
+  try {
+    fs.writeFileSync(TMP_OFFSETS_FILE, JSON.stringify(adminOffsets), 'utf8');
+  } catch {}
+
+  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (kvUrl && kvToken) {
+    try {
+      await fetch(`${kvUrl}/set/rsj_admin_offsets/${encodeURIComponent(JSON.stringify(adminOffsets))}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${kvToken}` }
+      });
+    } catch {}
+  }
+
+  // Clear rate cache so next poll reflects new amounts immediately
+  cachedRateResponse = null;
+  lastFetchTimestamp = 0;
+  return adminOffsets;
+}
 
 // In-memory cache to conserve API requests and provide sub-second responses
 let cachedRateResponse = null;
@@ -66,14 +186,63 @@ async function fetchGlobalUsdRates(fallbackGoldInr, fallbackSilverInr) {
 export default async function handler(req, res) {
   // CORS & Cache-Control headers
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
+  // --- Admin Portal API (POST /api/rates) ---
+  if (req.method === 'POST') {
+    const body = await readJsonBody(req);
+    const action = body?.action;
+
+    if (action === 'login') {
+      const expectedUser = process.env.ADMIN_USERNAME || 'admin';
+      const expectedPass = process.env.ADMIN_PASSWORD || 'rcj@2026';
+      if (String(body.username || '').trim() === expectedUser && String(body.password || '') === expectedPass) {
+        const currentOffsets = await loadAdminOffsets();
+        return res.status(200).json({
+          success: true,
+          token: createAdminToken(expectedUser),
+          offsets: currentOffsets
+        });
+      }
+      return res.status(401).json({ success: false, error: 'Invalid username or password' });
+    }
+
+    const session = verifyAdminToken(req.headers?.authorization);
+    if (!session) {
+      return res.status(401).json({ success: false, error: 'Unauthorized. Please log in again.' });
+    }
+
+    if (action === 'saveOffsets') {
+      const saved = await saveAdminOffsets(body.offsets || {});
+      return res.status(200).json({ success: true, offsets: saved });
+    }
+
+    if (action === 'resetOffsets') {
+      const saved = await saveAdminOffsets({ goldOffset: 0, silverOffset: 0, gold22ctOffset: 0, gold20ctOffset: 0 });
+      return res.status(200).json({ success: true, offsets: saved });
+    }
+
+    return res.status(400).json({ success: false, error: 'Unknown action' });
+  }
+
+  // Authenticated admin status check
+  if (req.url && req.url.includes('mode=admin')) {
+    const session = verifyAdminToken(req.headers?.authorization);
+    if (!session) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+    const currentOffsets = await loadAdminOffsets();
+    return res.status(200).json({ success: true, user: session.user, offsets: currentOffsets });
+  }
+
   const now = Date.now();
+  const offsets = await loadAdminOffsets();
 
   // Return cached data if fresh (saves API quota)
   if (cachedRateResponse && now - lastFetchTimestamp < CACHE_DURATION_MS) {
@@ -99,14 +268,16 @@ export default async function handler(req, res) {
       ]);
 
       if (gold && silver && gold.ltp && silver.ltp) {
-        // MCX Gold is priced per 10 grams
-        const finalGold999 = Math.round(Number(gold.ltp));
-        // MCX Silver is priced per 1 kilogram
-        const finalSilverBank = Math.round(Number(silver.ltp));
-        // Gold 22ct: 22/24 purity of MCX Gold
-        const finalGold22ct = Math.round((finalGold999 * 22) / 24);
-        // Gold 20ct: 20/24 purity of MCX Gold
-        const finalGold20ct = Math.round((finalGold999 * 20) / 24);
+        // MCX Gold is priced per 10 grams + admin added amount
+        const baseGold = Math.round(Number(gold.ltp));
+        const finalGold999 = baseGold + offsets.goldOffset;
+        // MCX Silver is priced per 1 kilogram + admin added amount
+        const baseSilver = Math.round(Number(silver.ltp));
+        const finalSilverBank = baseSilver + offsets.silverOffset;
+        // Gold 22ct: 22/24 purity of Gold + admin added amount
+        const finalGold22ct = Math.round((finalGold999 * 22) / 24) + offsets.gold22ctOffset;
+        // Gold 20ct: 20/24 purity of Gold + admin added amount
+        const finalGold20ct = Math.round((finalGold999 * 20) / 24) + offsets.gold20ctOffset;
 
         // Depth-based or standard bid/ask spreads
         const goldBestBid = gold.depth?.buy?.[0]?.price || finalGold999 - 52;
@@ -178,6 +349,11 @@ export default async function handler(req, res) {
             kasganjMohar: finalGold22ct,
             silverCoin10g: finalGold20ct
           },
+          baseRates: {
+            gold999: baseGold,
+            silverBank: baseSilver
+          },
+          adminOffsets: offsets,
           spreads
         };
 
