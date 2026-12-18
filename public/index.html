@@ -37,60 +37,34 @@
     }
 
     body {
-      background-color: #171513;
+      background-color: var(--bg-cream);
       font-family: var(--font-sans);
       color: var(--text-dark);
       display: flex;
       justify-content: center;
-      align-items: center;
       min-height: 100vh;
+      min-height: 100dvh;
       overflow-x: hidden;
     }
 
-    /* Device Mockup Shell */
+    /* App Container */
     .device-wrapper {
       position: relative;
       width: 100%;
-      max-width: 430px;
-      height: 900px;
-      max-height: 96vh;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
       background: var(--bg-cream);
-      border-radius: 46px;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 0 12px #2A2623, 0 0 0 14px #4D453C;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
 
-    /* Device Top Notch / Dynamic Island */
-    .device-notch-bar {
-      height: 38px;
-      padding: 0 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      font-weight: 600;
-      color: #1A1A1A;
-      z-index: 50;
-      background: var(--bg-cream);
-      flex-shrink: 0;
-    }
-    .device-island {
-      width: 110px;
-      height: 22px;
-      background: #111;
-      border-radius: 20px;
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      top: 8px;
-    }
-    .notch-icons {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      font-size: 11px;
+    @media (min-width: 520px) {
+      .device-wrapper {
+        border-left: 1px solid var(--card-border);
+        border-right: 1px solid var(--card-border);
+      }
     }
 
     /* Top App Header */
@@ -1298,6 +1272,11 @@
       background: #3D3630;
       color: #FFFFFF;
     }
+    @media (max-width: 640px) {
+      .desktop-toolbar {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1314,19 +1293,8 @@
     </div>
   </div>
 
-  <!-- Mobile Device Mockup Frame -->
+  <!-- App Shell -->
   <div class="device-wrapper" id="deviceFrame">
-    
-    <!-- Top Notch / Status -->
-    <div class="device-notch-bar">
-      <span id="deviceClock">9:06</span>
-      <div class="device-island"></div>
-      <div class="notch-icons">
-        <span>5G</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L12 22l7.03-4.39C20.26 16.07 21 14.12 21 12c0-4.97-4.03-9-9-9z"/></svg>
-        <span>98%</span>
-      </div>
-    </div>
 
     <!-- App Header Bar -->
     <header class="app-header" id="mainAppHeader">
@@ -2791,12 +2759,6 @@
       setInterval(() => {
         fetchRealMarketRates(false);
       }, 2500);
-
-      // Real-time clock in iPhone status bar
-      setInterval(() => {
-        const now = new Date();
-        document.getElementById('deviceClock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      }, 1000);
     });
   </script>
 </body>
