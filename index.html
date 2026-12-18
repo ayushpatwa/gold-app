@@ -1293,24 +1293,19 @@
     <header class="app-header" id="mainAppHeader">
       <div class="brand-group">
         <div class="brand-monogram">
-          <!-- Luxury Heritage Seal Logo -->
+          <!-- Intertwined Rose-Gold Calligraphic Monogram -->
           <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <linearGradient id="rcjGoldGrad" x1="12" y1="10" x2="88" y2="90" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#D4AF37"/>
-                <stop offset="50%" stop-color="#B8860B"/>
-                <stop offset="100%" stop-color="#8F661B"/>
+              <linearGradient id="rcjRoseGold" x1="15" y1="15" x2="85" y2="85" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#E2B4A6"/>
+                <stop offset="45%" stop-color="#C27D6A"/>
+                <stop offset="100%" stop-color="#8F5142"/>
               </linearGradient>
-              <radialGradient id="rcjBgGrad" cx="50%" cy="40%" r="60%">
-                <stop offset="0%" stop-color="#FFFDF8"/>
-                <stop offset="100%" stop-color="#F6EBD4"/>
-              </radialGradient>
             </defs>
-            <circle cx="50" cy="50" r="46" fill="url(#rcjBgGrad)" stroke="url(#rcjGoldGrad)" stroke-width="2.5"/>
-            <circle cx="50" cy="50" r="40" stroke="#C59A27" stroke-width="0.9" opacity="0.45"/>
-            <polygon points="50,15 56,22 50,28 44,22" fill="url(#rcjGoldGrad)"/>
-            <text x="50" y="61" text-anchor="middle" font-family="'Playfair Display', Georgia, serif" font-size="27" font-weight="700" letter-spacing="1.5" fill="url(#rcjGoldGrad)">RCJ</text>
-            <line x1="30" y1="71" x2="70" y2="71" stroke="#C59A27" stroke-width="1.2" opacity="0.55"/>
+            <path d="M26 74 C28 48, 34 26, 48 22 C60 18, 66 28, 56 38 C46 48, 32 48, 46 58 C56 65, 62 74, 58 80" stroke="url(#rcjRoseGold)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M52 24 C66 22, 76 34, 68 48 C60 62, 42 66, 28 60 C18 55, 20 40, 32 36" stroke="url(#rcjRoseGold)" stroke-width="2.6" stroke-linecap="round" opacity="0.88"/>
+            <path d="M48 78 L66 22 L78 78" stroke="url(#rcjRoseGold)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M52 58 C60 54, 70 54, 76 58" stroke="url(#rcjRoseGold)" stroke-width="2.4" stroke-linecap="round"/>
           </svg>
         </div>
         <div class="brand-title" id="brandTitleText">
@@ -1589,11 +1584,10 @@
           <div class="settings-brand-row">
             <div class="brand-monogram" style="width: 48px; height: 48px;">
               <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="50" cy="50" r="46" fill="#FAF2E1" stroke="#B8860B" stroke-width="2.5"/>
-                <circle cx="50" cy="50" r="40" stroke="#C59A27" stroke-width="1" opacity="0.45"/>
-                <polygon points="50,15 56,22 50,28 44,22" fill="#B8860B"/>
-                <text x="50" y="61" text-anchor="middle" font-family="'Playfair Display', Georgia, serif" font-size="27" font-weight="700" letter-spacing="1.5" fill="#8F661B">RCJ</text>
-                <line x1="30" y1="71" x2="70" y2="71" stroke="#C59A27" stroke-width="1.2" opacity="0.55"/>
+                <path d="M26 74 C28 48, 34 26, 48 22 C60 18, 66 28, 56 38 C46 48, 32 48, 46 58 C56 65, 62 74, 58 80" stroke="#C27D6A" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M52 24 C66 22, 76 34, 68 48 C60 62, 42 66, 28 60 C18 55, 20 40, 32 36" stroke="#C27D6A" stroke-width="2.6" stroke-linecap="round" opacity="0.88"/>
+                <path d="M48 78 L66 22 L78 78" stroke="#9F5D4D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M52 58 C60 54, 70 54, 76 58" stroke="#9F5D4D" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
             </div>
             <div>
@@ -2125,7 +2119,14 @@
       return Number(String(val ?? '').replace(/,/g, ''));
     }
 
-    // Render Bullion Rates Cards
+    // Render Bullion Rates Cards (stacked price + change underneath, matching reference)
+    const RATE_UNITS = {
+      'gold-999': 'per 10 g',
+      'silver-bank': 'per kg',
+      'kasganj-mohar': 'per 10 g',
+      'silver-coin-10gm': 'per 10 g'
+    };
+
     function renderBullionRates() {
       const container = document.getElementById('ratesCardList');
       container.innerHTML = bullionRates.map(item => {
@@ -2136,35 +2137,25 @@
         }
         lastRenderedRates[item.id] = item.price;
 
-        let priceHtml = '';
-        let badgeHtml = '';
-
-        const arrowSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;"><polyline points="18 15 12 9 6 15" transform="${item.direction === 'up' ? '' : 'rotate(180 12 12)'}"></polyline></svg>`;
         const trendColor = item.direction === 'up' ? '#1E7E34' : '#C93333';
+        const arrowSvg = item.direction === 'up'
+          ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>`
+          : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`;
 
-        if (item.badgeType === 'accent') {
-          priceHtml = `<span class="rate-price">₹${formatINR(item.price)}</span>`;
-          badgeHtml = `<span class="rate-pill-badge plain-pill" style="color: ${trendColor};">${arrowSvg} ₹${formatINR(item.change)}</span>`;
-        } else if (item.badgeType === 'green') {
-          priceHtml = ``;
-          badgeHtml = `
-            <div class="rate-pill-badge ${item.direction === 'up' ? 'green-pill' : 'red-pill'}">
-              <span>₹${formatINR(item.price)}</span>
-              ${arrowSvg}
-              <span>₹${formatINR(item.change)}</span>
-            </div>
-          `;
-        } else {
-          priceHtml = `<span class="rate-price">₹${formatINR(item.price)}</span>`;
-          badgeHtml = `<span class="rate-pill-badge plain-pill" style="color: ${trendColor};">${arrowSvg} ₹${formatINR(item.change)}</span>`;
-        }
+        const unitLabel = RATE_UNITS[item.id] || 'per 10 g';
 
         return `
           <div class="rate-row-item ${glowClass}">
-            <span class="rate-name">${item.name}</span>
-            <div class="rate-right-group">
-              ${priceHtml}
-              ${badgeHtml}
+            <div style="display:flex; flex-direction:column; gap:2px;">
+              <span class="rate-name">${item.name}</span>
+              <span style="font-size:12.5px; color:#8E877E; font-weight:500;">${unitLabel}</span>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:3px;">
+              <span class="rate-price" style="font-size:20px; color:#1F1B17;">₹${formatINR(item.price)}</span>
+              <span style="display:inline-flex; align-items:center; gap:3px; font-size:13.5px; font-weight:700; color:${trendColor}; font-variant-numeric:tabular-nums;">
+                ${arrowSvg}
+                ₹${formatINR(Math.abs(item.change))}
+              </span>
             </div>
           </div>
         `;
@@ -2606,10 +2597,22 @@
             return { current, diff, direction };
           }
 
-          const gMovement = trackDelta('gold-999', finalGold, 1630);
-          const sMovement = trackDelta('silver-bank', finalSilver, 3732);
-          const mMovement = trackDelta('kasganj-mohar', finalMohar, 3694);
-          const cMovement = trackDelta('silver-coin-10gm', finalCoin, 40);
+          const apiChanges = apiData.changes || {};
+          function resolveMovement(id, current, serverNetChange, defaultDiff) {
+            if (typeof serverNetChange === 'number' && !Number.isNaN(serverNetChange) && serverNetChange !== 0) {
+              return {
+                current,
+                diff: Math.abs(serverNetChange),
+                direction: serverNetChange >= 0 ? 'up' : 'down'
+              };
+            }
+            return trackDelta(id, current, defaultDiff);
+          }
+
+          const gMovement = resolveMovement('gold-999', finalGold, apiChanges.gold999, 1630);
+          const sMovement = resolveMovement('silver-bank', finalSilver, apiChanges.silverBank, 3732);
+          const mMovement = resolveMovement('kasganj-mohar', finalMohar, apiChanges.gold22ct, 1494);
+          const cMovement = resolveMovement('silver-coin-10gm', finalCoin, apiChanges.gold20ct, 1358);
 
           bullionRates = [
             { id: 'gold-999', name: 'Gold', price: gMovement.current, change: gMovement.diff, direction: gMovement.direction, badgeType: 'accent' },

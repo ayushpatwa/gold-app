@@ -446,6 +446,22 @@ export default async function handler(req, res) {
         // Gold 20ct: 20/24 purity of Gold + admin added amount
         const finalGold20ct = Math.round((finalGold999 * 20) / 24) + offsets.gold20ctOffset;
 
+        // Daily net change vs previous close (from Angel One FULL quote)
+        const goldNetChange =
+          gold.netChange !== undefined && gold.netChange !== null
+            ? Math.round(Number(gold.netChange))
+            : gold.close
+              ? Math.round(baseGold - Number(gold.close))
+              : 0;
+        const silverNetChange =
+          silver.netChange !== undefined && silver.netChange !== null
+            ? Math.round(Number(silver.netChange))
+            : silver.close
+              ? Math.round(baseSilver - Number(silver.close))
+              : 0;
+        const gold22ctNetChange = Math.round((goldNetChange * 22) / 24);
+        const gold20ctNetChange = Math.round((goldNetChange * 20) / 24);
+
         // Depth-based or standard bid/ask spreads
         const goldBestBid = gold.depth?.buy?.[0]?.price || finalGold999 - 52;
         const goldBestAsk = gold.depth?.sell?.[0]?.price || finalGold999 + 52;
@@ -515,6 +531,12 @@ export default async function handler(req, res) {
             gold20ct: finalGold20ct,
             kasganjMohar: finalGold22ct,
             silverCoin10g: finalGold20ct
+          },
+          changes: {
+            gold999: goldNetChange,
+            silverBank: silverNetChange,
+            gold22ct: gold22ctNetChange,
+            gold20ct: gold20ctNetChange
           },
           baseRates: {
             gold999: baseGold,
