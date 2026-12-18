@@ -248,6 +248,56 @@
       padding-top: 0;
     }
 
+    @keyframes glowGreenBox {
+      0% {
+        background: rgba(30, 126, 52, 0.18);
+        box-shadow: 0 0 0 1.5px rgba(30, 126, 52, 0.65), 0 0 16px rgba(30, 126, 52, 0.4);
+      }
+      100% {
+        background: transparent;
+        box-shadow: 0 0 0 1px transparent, 0 0 0 transparent;
+      }
+    }
+
+    @keyframes glowRedBox {
+      0% {
+        background: rgba(201, 51, 51, 0.16);
+        box-shadow: 0 0 0 1.5px rgba(201, 51, 51, 0.65), 0 0 16px rgba(201, 51, 51, 0.4);
+      }
+      100% {
+        background: transparent;
+        box-shadow: 0 0 0 1px transparent, 0 0 0 transparent;
+      }
+    }
+
+    .rate-row-item.glow-up {
+      border-radius: 12px;
+      padding-left: 10px;
+      padding-right: 10px;
+      margin-left: -10px;
+      margin-right: -10px;
+      animation: glowGreenBox 1.5s ease-out forwards;
+    }
+
+    .rate-row-item.glow-down {
+      border-radius: 12px;
+      padding-left: 10px;
+      padding-right: 10px;
+      margin-left: -10px;
+      margin-right: -10px;
+      animation: glowRedBox 1.5s ease-out forwards;
+    }
+
+    .spread-pill.glow-up {
+      box-shadow: 0 0 0 1.5px rgba(30, 126, 52, 0.7), 0 0 12px rgba(30, 126, 52, 0.45);
+      transition: box-shadow 1.5s ease-out;
+    }
+
+    .spread-pill.glow-down {
+      box-shadow: 0 0 0 1.5px rgba(201, 51, 51, 0.7), 0 0 12px rgba(201, 51, 51, 0.45);
+      transition: box-shadow 1.5s ease-out;
+    }
+
     .rate-name {
       font-size: 15px;
       font-weight: 600;
@@ -2042,10 +2092,25 @@
       return Number(number).toLocaleString('en-IN');
     }
 
+    // Track last rendered prices for red/green change glow
+    const lastRenderedRates = {};
+    const lastRenderedSpreads = {};
+
+    function parseNumericRate(val) {
+      return Number(String(val ?? '').replace(/,/g, ''));
+    }
+
     // Render Bullion Rates Cards
     function renderBullionRates() {
       const container = document.getElementById('ratesCardList');
       container.innerHTML = bullionRates.map(item => {
+        const prev = lastRenderedRates[item.id];
+        let glowClass = '';
+        if (prev !== undefined && item.price !== prev) {
+          glowClass = item.price > prev ? 'glow-up' : 'glow-down';
+        }
+        lastRenderedRates[item.id] = item.price;
+
         let priceHtml = '';
         let badgeHtml = '';
 
@@ -2069,7 +2134,7 @@
         }
 
         return `
-          <div class="rate-row-item">
+          <div class="rate-row-item ${glowClass}">
             <span class="rate-name">${item.name}</span>
             <div class="rate-right-group">
               ${priceHtml}
@@ -2084,20 +2149,35 @@
     function renderSpreadTable() {
       const tbody = document.getElementById('spreadTableBody');
       tbody.innerHTML = spreads.map(row => {
+        const prev = lastRenderedSpreads[row.source];
+        const bidNum = parseNumericRate(row.bid);
+        const askNum = parseNumericRate(row.ask);
+        let bidGlow = '';
+        let askGlow = '';
+        if (prev) {
+          if (!Number.isNaN(bidNum) && bidNum !== prev.bid) {
+            bidGlow = bidNum > prev.bid ? 'glow-up' : 'glow-down';
+          }
+          if (!Number.isNaN(askNum) && askNum !== prev.ask) {
+            askGlow = askNum > prev.ask ? 'glow-up' : 'glow-down';
+          }
+        }
+        lastRenderedSpreads[row.source] = { bid: bidNum, ask: askNum };
+
         if (row.isCurrency) {
           return `
             <tr>
               <td class="source-cell">${row.source}</td>
-              <td style="text-align: center;"><span class="spread-pill plain-inr">${row.bid}</span></td>
-              <td style="text-align: center;"><span class="spread-pill plain-inr">${row.ask}</span></td>
+              <td style="text-align: center;"><span class="spread-pill plain-inr ${bidGlow}">${row.bid}</span></td>
+              <td style="text-align: center;"><span class="spread-pill plain-inr ${askGlow}">${row.ask}</span></td>
             </tr>
           `;
         }
         return `
           <tr>
             <td class="source-cell">${row.source}</td>
-            <td style="text-align: center;"><span class="spread-pill ${row.bidStatus}">${row.bid}</span></td>
-            <td style="text-align: center;"><span class="spread-pill ${row.askStatus}">${row.ask}</span></td>
+            <td style="text-align: center;"><span class="spread-pill ${row.bidStatus} ${bidGlow}">${row.bid}</span></td>
+            <td style="text-align: center;"><span class="spread-pill ${row.askStatus} ${askGlow}">${row.ask}</span></td>
           </tr>
         `;
       }).join('');
