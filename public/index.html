@@ -1293,12 +1293,24 @@
     <header class="app-header" id="mainAppHeader">
       <div class="brand-group">
         <div class="brand-monogram">
-          <!-- Monogram Logo RSJ in rose gold -->
+          <!-- Luxury Heritage Seal Logo -->
           <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="50" cy="50" r="46" stroke="#C59A27" stroke-width="1.8" opacity="0.3"/>
-            <path d="M32 30 C32 24, 45 22, 54 26 C62 30, 62 42, 52 46 C64 50, 66 66, 52 74 C42 80, 30 76, 30 70" stroke="#B8860B" stroke-width="3" stroke-linecap="round"/>
-            <path d="M48 24 L48 76" stroke="#A87A2B" stroke-width="3" stroke-linecap="round"/>
-            <path d="M68 32 C60 30, 48 38, 56 48 C64 58, 52 68, 44 68" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="rcjGoldGrad" x1="12" y1="10" x2="88" y2="90" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#D4AF37"/>
+                <stop offset="50%" stop-color="#B8860B"/>
+                <stop offset="100%" stop-color="#8F661B"/>
+              </linearGradient>
+              <radialGradient id="rcjBgGrad" cx="50%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#FFFDF8"/>
+                <stop offset="100%" stop-color="#F6EBD4"/>
+              </radialGradient>
+            </defs>
+            <circle cx="50" cy="50" r="46" fill="url(#rcjBgGrad)" stroke="url(#rcjGoldGrad)" stroke-width="2.5"/>
+            <circle cx="50" cy="50" r="40" stroke="#C59A27" stroke-width="0.9" opacity="0.45"/>
+            <polygon points="50,15 56,22 50,28 44,22" fill="url(#rcjGoldGrad)"/>
+            <text x="50" y="61" text-anchor="middle" font-family="'Playfair Display', Georgia, serif" font-size="27" font-weight="700" letter-spacing="1.5" fill="url(#rcjGoldGrad)">RCJ</text>
+            <line x1="30" y1="71" x2="70" y2="71" stroke="#C59A27" stroke-width="1.2" opacity="0.55"/>
           </svg>
         </div>
         <div class="brand-title" id="brandTitleText">
@@ -1576,11 +1588,12 @@
         <div class="settings-brand-header">
           <div class="settings-brand-row">
             <div class="brand-monogram" style="width: 48px; height: 48px;">
-              <svg viewBox="0 0 100 100" fill="none">
-                <circle cx="50" cy="50" r="46" stroke="#C59A27" stroke-width="2" opacity="0.3"/>
-                <path d="M32 30 C32 24, 45 22, 54 26 C62 30, 62 42, 52 46 C64 50, 66 66, 52 74 C42 80, 30 76, 30 70" stroke="#B8860B" stroke-width="3.5" stroke-linecap="round"/>
-                <path d="M48 24 L48 76" stroke="#A87A2B" stroke-width="3.5" stroke-linecap="round"/>
-                <path d="M68 32 C60 30, 48 38, 56 48 C64 58, 52 68, 44 68" stroke="#D4AF37" stroke-width="3" stroke-linecap="round"/>
+              <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="46" fill="#FAF2E1" stroke="#B8860B" stroke-width="2.5"/>
+                <circle cx="50" cy="50" r="40" stroke="#C59A27" stroke-width="1" opacity="0.45"/>
+                <polygon points="50,15 56,22 50,28 44,22" fill="#B8860B"/>
+                <text x="50" y="61" text-anchor="middle" font-family="'Playfair Display', Georgia, serif" font-size="27" font-weight="700" letter-spacing="1.5" fill="#8F661B">RCJ</text>
+                <line x1="30" y1="71" x2="70" y2="71" stroke="#C59A27" stroke-width="1.2" opacity="0.55"/>
               </svg>
             </div>
             <div>
