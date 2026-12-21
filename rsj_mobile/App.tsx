@@ -221,7 +221,7 @@ export default function App() {
   const formatINR = (val: number) => Number(val).toLocaleString('en-IN');
 
   const openWhatsApp = (product?: JewelleryProduct) => {
-    const phone = '919837012345';
+    const phone = '919818481456';
     let text = 'Namaste Ramchandra and Sons Jewellers! I would like to inquire about your fine jewellery collections.';
     if (product) {
       text = `Hello Ramchandra and Sons Jewellers! I am interested in *${product.title}* (SKU: ${product.sku}). Please share availability and current pricing.`;
@@ -229,13 +229,13 @@ export default function App() {
     Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
   };
 
-  const callStore = () => Linking.openURL('tel:+915744245980');
-  const openMaps = () => Linking.openURL('https://maps.google.com/?q=Main+Market+Near+Ghanta+Ghar+Kasganj');
+  const callStore = () => Linking.openURL('tel:+919818481456');
+  const openMaps = () => Linking.openURL('https://maps.google.com/?q=Barahdwari+Sahawar+Gate+Kasganj');
 
   const shareProduct = (product: JewelleryProduct) => {
     Share.share({
       title: product.title,
-      message: `${product.title} (${product.sku}) - Ramchandra and Sons Jewellers, Main Market, Kasganj.`
+      message: `${product.title} (${product.sku}) - Ramchandra and Sons Jewellers, Barahdwari, Sahawar Gate, Kasganj.`
     });
   };
 
@@ -556,7 +556,7 @@ export default function App() {
               <TouchableOpacity style={styles.quickCard} onPress={callStore}>
                 <Text style={{ fontSize: 22, marginBottom: 4 }}>📞</Text>
                 <Text style={styles.quickCardTitle}>Call Store</Text>
-                <Text style={styles.quickCardSub}>05744-245980</Text>
+                <Text style={styles.quickCardSub}>9818481456</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.quickCard} onPress={() => openWhatsApp()}>
                 <Text style={{ fontSize: 22, marginBottom: 4 }}>💬</Text>
@@ -566,20 +566,15 @@ export default function App() {
               <TouchableOpacity style={styles.quickCard} onPress={openMaps}>
                 <Text style={{ fontSize: 22, marginBottom: 4 }}>📍</Text>
                 <Text style={styles.quickCardTitle}>Directions</Text>
-                <Text style={styles.quickCardSub}>Main Market</Text>
+                <Text style={styles.quickCardSub}>Sahawar Gate</Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.socialRow}>
-              <TouchableOpacity style={styles.socialCard} onPress={() => Linking.openURL('https://instagram.com')}>
+              <TouchableOpacity style={styles.socialCard} onPress={() => Linking.openURL('https://www.instagram.com/rcbjewelsksj?cnvx=MTJxYzFwdDlsdTVpag==')}>
                 <Text style={{ fontSize: 20, marginBottom: 2 }}>📸</Text>
                 <Text style={styles.quickCardTitle}>Instagram</Text>
-                <Text style={styles.quickCardSub}>@ramchandra_sons</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.socialCard} onPress={() => Linking.openURL('https://instagram.com')}>
-                <Text style={{ fontSize: 20, marginBottom: 2 }}>📸</Text>
-                <Text style={styles.quickCardTitle}>Instagram</Text>
-                <Text style={styles.quickCardSub}>@rsj_heritage</Text>
+                <Text style={styles.quickCardSub}>@rcbjewelsksj</Text>
               </TouchableOpacity>
             </View>
 
@@ -601,13 +596,13 @@ export default function App() {
               <TouchableOpacity style={styles.menuRow} onPress={openMaps}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.menuTitle}>Address</Text>
-                  <Text style={styles.menuSub}>Main Market, Near Ghanta Ghar, Kasganj</Text>
+                  <Text style={styles.menuSub}>Barahdwari, Sahawar Gate, Kasganj</Text>
                 </View>
                 <Text style={{ color: '#888' }}>›</Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.taglineBottom}>Crafted with care · Main Market, Kasganj</Text>
+            <Text style={styles.taglineBottom}>Crafted with care · Barahdwari, Sahawar Gate, Kasganj</Text>
           </View>
         )}
 
