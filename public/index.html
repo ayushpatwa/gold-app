@@ -1959,10 +1959,10 @@
     ];
 
     let spreads = [
-      { source: 'Silver', bid: '2,10,751', ask: '2,10,831', bidStatus: 'soft-red', askStatus: 'soft-green' },
-      { source: 'Gold', bid: '1,47,420', ask: '1,47,472', bidStatus: 'soft-green', askStatus: 'soft-red' },
       { source: 'Gold ($)', bid: '4,153.99', ask: '4,154.31', bidStatus: 'soft-red', askStatus: 'soft-red' },
       { source: 'Silver ($)', bid: '57.08', ask: '57.10', bidStatus: 'soft-red', askStatus: 'soft-red' },
+      { source: 'Gold', bid: '1,47,420', ask: '1,47,472', bidStatus: 'soft-green', askStatus: 'soft-red' },
+      { source: 'Silver', bid: '2,10,751', ask: '2,10,831', bidStatus: 'soft-red', askStatus: 'soft-green' },
       { source: 'INR', bid: '95.05', ask: '95.09', isCurrency: true }
     ];
 
@@ -2451,10 +2451,10 @@
       const goldAsk = Math.round(marketBaseRates.goldInrBase + 52);
 
       spreads = [
-        { source: 'Silver', bid: formatINR(silverBid), ask: formatINR(silverAsk), bidStatus: 'soft-red', askStatus: 'soft-green' },
-        { source: 'Gold', bid: formatINR(goldBid), ask: formatINR(goldAsk), bidStatus: 'soft-green', askStatus: 'soft-red' },
         { source: 'Gold ($)', bid: formatDecimal(marketBaseRates.goldUsd, 2), ask: formatDecimal(marketBaseRates.goldUsd + 0.32, 2), bidStatus: 'soft-red', askStatus: 'soft-red' },
         { source: 'Silver ($)', bid: formatDecimal(marketBaseRates.silverUsd, 2), ask: formatDecimal(marketBaseRates.silverUsd + 0.02, 2), bidStatus: 'soft-red', askStatus: 'soft-red' },
+        { source: 'Gold', bid: formatINR(goldBid), ask: formatINR(goldAsk), bidStatus: 'soft-green', askStatus: 'soft-red' },
+        { source: 'Silver', bid: formatINR(silverBid), ask: formatINR(silverAsk), bidStatus: 'soft-red', askStatus: 'soft-green' },
         { source: 'INR', bid: '95.05', ask: '95.09', isCurrency: true }
       ];
 
@@ -2533,10 +2533,10 @@
                       silverCoin10g: sCoin
                     },
                     spreads: [
-                      { source: 'Silver', bid: sBank - 80, ask: sBank + 80, bidStatus: 'soft-red', askStatus: 'soft-green' },
-                      { source: 'Gold', bid: g999 - 52, ask: g999 + 52, bidStatus: 'soft-green', askStatus: 'soft-red' },
                       { source: 'Gold ($)', bid: ((m.gold * TROY) / usdInr).toFixed(2), ask: (((m.gold * TROY) / usdInr) + 0.35).toFixed(2), bidStatus: 'soft-red', askStatus: 'soft-red' },
                       { source: 'Silver ($)', bid: ((m.silver * TROY) / usdInr).toFixed(2), ask: (((m.silver * TROY) / usdInr) + 0.03).toFixed(2), bidStatus: 'soft-red', askStatus: 'soft-red' },
+                      { source: 'Gold', bid: g999 - 52, ask: g999 + 52, bidStatus: 'soft-green', askStatus: 'soft-red' },
+                      { source: 'Silver', bid: sBank - 80, ask: sBank + 80, bidStatus: 'soft-red', askStatus: 'soft-green' },
                       { source: 'INR', bid: (usdInr - 0.04).toFixed(2), ask: (usdInr + 0.04).toFixed(2), isCurrency: true }
                     ]
                   };

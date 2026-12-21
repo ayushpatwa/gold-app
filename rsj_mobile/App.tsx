@@ -71,10 +71,10 @@ export default function App() {
   ]);
 
   const [spreads, setSpreads] = useState<SpreadItem[]>([
-    { source: 'Silver', bid: '2,10,751', ask: '2,10,831', bidStatus: 'red', askStatus: 'green' },
-    { source: 'Gold', bid: '1,47,420', ask: '1,47,472', bidStatus: 'green', askStatus: 'red' },
     { source: 'Gold ($)', bid: '4,153.99', ask: '4,154.31', bidStatus: 'red', askStatus: 'red' },
     { source: 'Silver ($)', bid: '57.08', ask: '57.10', bidStatus: 'red', askStatus: 'red' },
+    { source: 'Gold', bid: '1,47,420', ask: '1,47,472', bidStatus: 'green', askStatus: 'red' },
+    { source: 'Silver', bid: '2,10,751', ask: '2,10,831', bidStatus: 'red', askStatus: 'green' },
     { source: 'INR', bid: '95.05', ask: '95.09', isCurrency: true }
   ]);
 

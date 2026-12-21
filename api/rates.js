@@ -470,20 +470,6 @@ export default async function handler(req, res) {
 
         const spreads = [
           {
-            source: 'Silver',
-            bid: Math.round(silverBestBid),
-            ask: Math.round(silverBestAsk),
-            bidStatus: 'soft-red',
-            askStatus: 'soft-green'
-          },
-          {
-            source: 'Gold',
-            bid: Math.round(goldBestBid),
-            ask: Math.round(goldBestAsk),
-            bidStatus: 'soft-green',
-            askStatus: 'soft-red'
-          },
-          {
             source: 'Gold ($)',
             bid: globalUsd.goldBid.toFixed(2),
             ask: globalUsd.goldAsk.toFixed(2),
@@ -496,6 +482,20 @@ export default async function handler(req, res) {
             ask: globalUsd.silverAsk.toFixed(2),
             bidStatus: 'soft-red',
             askStatus: 'soft-red'
+          },
+          {
+            source: 'Gold',
+            bid: Math.round(goldBestBid),
+            ask: Math.round(goldBestAsk),
+            bidStatus: 'soft-green',
+            askStatus: 'soft-red'
+          },
+          {
+            source: 'Silver',
+            bid: Math.round(silverBestBid),
+            ask: Math.round(silverBestAsk),
+            bidStatus: 'soft-red',
+            askStatus: 'soft-green'
           },
           {
             source: 'INR',
@@ -592,20 +592,6 @@ export default async function handler(req, res) {
 
     const spreads = [
       {
-        source: 'Silver',
-        bid: Math.round(finalSilverBank - 80),
-        ask: Math.round(finalSilverBank + 80),
-        bidStatus: 'soft-red',
-        askStatus: 'soft-green'
-      },
-      {
-        source: 'Gold',
-        bid: Math.round(finalGold999 - 52),
-        ask: Math.round(finalGold999 + 52),
-        bidStatus: 'soft-green',
-        askStatus: 'soft-red'
-      },
-      {
         source: 'Gold ($)',
         bid: goldUsd.toFixed(2),
         ask: (goldUsd + 0.35).toFixed(2),
@@ -618,6 +604,20 @@ export default async function handler(req, res) {
         ask: (silverUsd + 0.03).toFixed(2),
         bidStatus: 'soft-red',
         askStatus: 'soft-red'
+      },
+      {
+        source: 'Gold',
+        bid: Math.round(finalGold999 - 52),
+        ask: Math.round(finalGold999 + 52),
+        bidStatus: 'soft-green',
+        askStatus: 'soft-red'
+      },
+      {
+        source: 'Silver',
+        bid: Math.round(finalSilverBank - 80),
+        ask: Math.round(finalSilverBank + 80),
+        bidStatus: 'soft-red',
+        askStatus: 'soft-green'
       },
       {
         source: 'INR',
