@@ -222,9 +222,9 @@ export default function App() {
 
   const openWhatsApp = (product?: JewelleryProduct) => {
     const phone = '919818481456';
-    let text = 'Namaste Ramchandra and Sons Jewellers! I would like to inquire about your fine jewellery collections.';
+    let text = 'Namaste Ram Chandra & Sons Jewellers! I would like to inquire about your fine jewellery collections.';
     if (product) {
-      text = `Hello Ramchandra and Sons Jewellers! I am interested in *${product.title}* (SKU: ${product.sku}). Please share availability and current pricing.`;
+      text = `Hello Ram Chandra & Sons Jewellers! I am interested in *${product.title}* (SKU: ${product.sku}). Please share availability and current pricing.`;
     }
     Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
   };
@@ -235,7 +235,7 @@ export default function App() {
   const shareProduct = (product: JewelleryProduct) => {
     Share.share({
       title: product.title,
-      message: `${product.title} (${product.sku}) - Ramchandra and Sons Jewellers, Barahdwari, Sahawar Gate, Kasganj.`
+      message: `${product.title} (${product.sku}) - Ram Chandra & Sons Jewellers, Barahdwari, Sahawar Gate, Kasganj.`
     });
   };
 
@@ -250,7 +250,7 @@ export default function App() {
             <Text style={styles.monogramText}>RSJ</Text>
           </View>
           <View>
-            <Text style={styles.brandTitle}>Ramchandra and Sons</Text>
+            <Text style={styles.brandTitle}>Ram Chandra & Sons</Text>
             <Text style={styles.brandSub}>JEWELLERS · KASGANJ</Text>
           </View>
         </View>
@@ -367,7 +367,7 @@ export default function App() {
                 >
                   <View style={styles.categoryTextSide}>
                     <Text style={styles.categoryTitleGold}>Gold</Text>
-                    <Text style={styles.categorySub}>Browse the Ramchandra and Sons Gold collection</Text>
+                    <Text style={styles.categorySub}>Browse the Ram Chandra & Sons Gold collection</Text>
                     <View style={styles.exploreBtnGold}>
                       <Text style={styles.exploreBtnText}>Explore Gold ›</Text>
                     </View>
@@ -385,7 +385,7 @@ export default function App() {
                 >
                   <View style={styles.categoryTextSide}>
                     <Text style={[styles.categoryTitleGold, { color: '#2E2A25' }]}>Silver</Text>
-                    <Text style={styles.categorySub}>Browse the Ramchandra and Sons Silver collection</Text>
+                    <Text style={styles.categorySub}>Browse the Ram Chandra & Sons Silver collection</Text>
                     <View style={[styles.exploreBtnGold, { backgroundColor: '#807B75' }]}>
                       <Text style={styles.exploreBtnText}>Explore Silver ›</Text>
                     </View>
@@ -534,7 +534,7 @@ export default function App() {
                 <Text style={[styles.monogramText, { fontSize: 16 }]}>RSJ</Text>
               </View>
               <View>
-                <Text style={styles.settingsBrandTitle}>Ramchandra and Sons Jewellers</Text>
+                <Text style={styles.settingsBrandTitle}>Ram Chandra & Sons Jewellers</Text>
                 <Text style={styles.settingsBrandSub}>Heritage Bullion & Fine Jewellery Since 1952</Text>
               </View>
             </View>
@@ -545,7 +545,7 @@ export default function App() {
                 <Text style={{ fontSize: 18 }}>👤</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.signinTitle}>Sign in to Ramchandra & Sons</Text>
+                <Text style={styles.signinTitle}>Sign in to Ram Chandra & Sons</Text>
                 <Text style={styles.signinSub}>View your personalised rates</Text>
               </View>
               <Text style={{ fontSize: 18, color: '#B0A89F' }}>›</Text>
