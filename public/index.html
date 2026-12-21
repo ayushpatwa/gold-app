@@ -2402,11 +2402,11 @@
         finalSilver = Math.round(marketBaseRates.silverInrBase + rateConfigurations.silverBankOffset);
       }
 
-      // 3. Gold 22ct = Final Gold * (22 / 24)
-      let finalMohar = Math.round((finalGold * 22) / 24);
+      // 3. Gold 22ct = 92% of Final Gold
+      let finalMohar = Math.round(finalGold * 0.92);
 
-      // 4. Gold 20ct = Final Gold * (20 / 24)
-      let finalCoin = Math.round((finalGold * 20) / 24);
+      // 4. Gold 20ct = 85% of Final Gold
+      let finalCoin = Math.round(finalGold * 0.85);
 
       // Track movement deltas (preserves previous trend delta when price is unchanged)
       function trackDelta(id, current, defaultPrevDiff) {
@@ -2504,8 +2504,8 @@
                   const silverG = m.mcx_silver || m.ibja_silver || (m.silver * 1.22);
                   const g999 = Math.round(goldG * 10);
                   const sBank = Math.round(silverG * 1000);
-                  const kMohar = Math.round((g999 * 22) / 24);
-                  const sCoin = Math.round((g999 * 20) / 24);
+                  const kMohar = Math.round(g999 * 0.92);
+                  const sCoin = Math.round(g999 * 0.85);
                   const TROY = 31.1034768;
 
                   apiData = {
@@ -2547,8 +2547,8 @@
         if (apiData && apiData.rates) {
           const finalGold = Number(apiData.rates.gold999);
           const finalSilver = Number(apiData.rates.silverBank);
-          const finalMohar = Number(apiData.rates.gold22ct ?? Math.round((finalGold * 22) / 24));
-          const finalCoin = Number(apiData.rates.gold20ct ?? Math.round((finalGold * 20) / 24));
+          const finalMohar = Number(apiData.rates.gold22ct ?? Math.round(finalGold * 0.92));
+          const finalCoin = Number(apiData.rates.gold20ct ?? Math.round(finalGold * 0.85));
 
           marketBaseRates.goldInrBase = finalGold - rateConfigurations.gold999Offset;
           marketBaseRates.silverInrBase = finalSilver - rateConfigurations.silverBankOffset;
@@ -2836,8 +2836,8 @@
       const baseS = latestBaseMcx.silver || 0;
       const finalG = baseG + gOff;
       const finalS = baseS + sOff;
-      const final22 = Math.round((finalG * 22) / 24) + g22Off;
-      const final20 = Math.round((finalG * 20) / 24) + g20Off;
+      const final22 = Math.round(finalG * 0.92) + g22Off;
+      const final20 = Math.round(finalG * 0.85) + g20Off;
 
       const bG = document.getElementById('adminBaseGoldLabel');
       const bS = document.getElementById('adminBaseSilverLabel');

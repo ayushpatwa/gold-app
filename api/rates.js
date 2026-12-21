@@ -441,10 +441,10 @@ export default async function handler(req, res) {
         // MCX Silver is priced per 1 kilogram + admin added amount
         const baseSilver = Math.round(Number(silver.ltp));
         const finalSilverBank = baseSilver + offsets.silverOffset;
-        // Gold 22ct: 22/24 purity of Gold + admin added amount
-        const finalGold22ct = Math.round((finalGold999 * 22) / 24) + offsets.gold22ctOffset;
-        // Gold 20ct: 20/24 purity of Gold + admin added amount
-        const finalGold20ct = Math.round((finalGold999 * 20) / 24) + offsets.gold20ctOffset;
+        // Gold 22ct: 92% of 24ct Gold + admin added amount
+        const finalGold22ct = Math.round(finalGold999 * 0.92) + offsets.gold22ctOffset;
+        // Gold 20ct: 85% of 24ct Gold + admin added amount
+        const finalGold20ct = Math.round(finalGold999 * 0.85) + offsets.gold20ctOffset;
 
         // Daily net change vs previous close (from Angel One FULL quote)
         const goldNetChange =
@@ -459,8 +459,8 @@ export default async function handler(req, res) {
             : silver.close
               ? Math.round(baseSilver - Number(silver.close))
               : 0;
-        const gold22ctNetChange = Math.round((goldNetChange * 22) / 24);
-        const gold20ctNetChange = Math.round((goldNetChange * 20) / 24);
+        const gold22ctNetChange = Math.round(goldNetChange * 0.92);
+        const gold20ctNetChange = Math.round(goldNetChange * 0.85);
 
         // Depth-based or standard bid/ask spreads
         const goldBestBid = gold.depth?.buy?.[0]?.price || finalGold999 - 52;
@@ -583,8 +583,8 @@ export default async function handler(req, res) {
     const silverPerGramInr = metals.mcx_silver || metals.ibja_silver || metals.silver * 1.22;
     const finalSilverBank = Math.round(silverPerGramInr * 1000);
 
-    const finalGold22ct = Math.round((finalGold999 * 22) / 24);
-    const finalGold20ct = Math.round((finalGold999 * 20) / 24);
+    const finalGold22ct = Math.round(finalGold999 * 0.92);
+    const finalGold20ct = Math.round(finalGold999 * 0.85);
 
     const TROY_OUNCE = 31.1034768;
     const goldUsd = Number(((metals.gold * TROY_OUNCE) / usdInr).toFixed(2));

@@ -152,8 +152,8 @@ export default function App() {
         const data = await res.json();
         if (!data || !data.rates) return;
 
-        const gold22ct = data.rates.gold22ct ?? Math.round((data.rates.gold999 * 22) / 24);
-        const gold20ct = data.rates.gold20ct ?? Math.round((data.rates.gold999 * 20) / 24);
+        const gold22ct = data.rates.gold22ct ?? Math.round(data.rates.gold999 * 0.92);
+        const gold20ct = data.rates.gold20ct ?? Math.round(data.rates.gold999 * 0.85);
 
         setRates(prev => [
           {
