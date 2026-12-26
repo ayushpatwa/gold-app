@@ -77,21 +77,53 @@ async function loadCustomers() {
   return memoryCustomers;
 }
 
+async function upstashSet(key, valueObj) {
+  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!kvUrl || !kvToken) return false;
+  try {
+    const r = await fetch(kvUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${kvToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(['SET', key, JSON.stringify(valueObj)])
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function upstashGet(key) {
+  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!kvUrl || !kvToken) return null;
+  try {
+    const r = await fetch(kvUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${kvToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(['GET', key])
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j?.result) return null;
+    return typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
+  } catch {
+    return null;
+  }
+}
+
 async function saveCustomers(list) {
   memoryCustomers = list;
   try {
     fs.writeFileSync(TMP_CUSTOMERS_FILE, JSON.stringify(list), 'utf8');
   } catch {}
-  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (kvUrl && kvToken) {
-    try {
-      await fetch(`${kvUrl}/set/rsj_customers/${encodeURIComponent(JSON.stringify(list))}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${kvToken}` }
-      });
-    } catch {}
-  }
+  await upstashSet('rsj_customers', list);
 }
 
 async function readJsonBody(req) {
@@ -160,16 +192,7 @@ async function saveAdminOffsets(nextOffsets) {
     fs.writeFileSync(TMP_OFFSETS_FILE, JSON.stringify(adminOffsets), 'utf8');
   } catch {}
 
-  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (kvUrl && kvToken) {
-    try {
-      await fetch(`${kvUrl}/set/rsj_admin_offsets/${encodeURIComponent(JSON.stringify(adminOffsets))}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${kvToken}` }
-      });
-    } catch {}
-  }
+  await upstashSet('rsj_admin_offsets', adminOffsets);
 
   // Clear rate cache so next poll reflects new amounts immediately
   cachedRateResponse = null;
@@ -553,6 +576,17 @@ export default async function handler(req, res) {
 
         cachedRateResponse = responsePayload;
         lastFetchTimestamp = now;
+        // Persist latest real MCX close in Upstash Redis (at most once per 5 min)
+        if (!globalThis.__lastMcxKvWrite || now - globalThis.__lastMcxKvWrite > 5 * 60 * 1000) {
+          globalThis.__lastMcxKvWrite = now;
+          upstashSet('rsj_last_mcx_rates', {
+            gold: baseGold,
+            silver: baseSilver,
+            goldSymbol: gold.tradingSymbol || 'GOLD05FEB27FUT',
+            silverSymbol: silver.tradingSymbol || 'SILVER05MAR27FUT',
+            updatedAt: responsePayload.timestamp
+          });
+        }
 
         return res.status(200).json({
           ...responsePayload,
@@ -575,8 +609,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const LAST_MCX_GOLD = 125344;
-    const LAST_MCX_SILVER = 150138;
+    const savedLastMcx = await upstashGet('rsj_last_mcx_rates');
+    const LAST_MCX_GOLD = Number(savedLastMcx?.gold || 125344);
+    const LAST_MCX_SILVER = Number(savedLastMcx?.silver || 150138);
     const globalUsd = await fetchGlobalUsdRates(LAST_MCX_GOLD, LAST_MCX_SILVER);
 
     const finalGold999 = LAST_MCX_GOLD + offsets.goldOffset;
