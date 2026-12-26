@@ -427,6 +427,7 @@ export default async function handler(req, res) {
     Boolean(process.env.ANGEL_MPIN) &&
     Boolean(process.env.ANGEL_TOTP_SECRET);
 
+  let angelError = null;
   if (hasAngelConfig) {
     try {
       const [{ gold, silver }, globalUsd] = await Promise.all([
@@ -555,6 +556,7 @@ export default async function handler(req, res) {
         });
       }
     } catch (err) {
+      angelError = err.message;
       console.warn('Angel One fetch failed, falling back to Metals.dev:', err.message);
     }
   }
@@ -673,6 +675,6 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: error.message, angelError });
   }
 }
