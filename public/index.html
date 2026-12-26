@@ -146,6 +146,14 @@
       box-shadow: 0 0 0 2px #EAF6ED;
       animation: pulseGreen 2s infinite ease-in-out;
     }
+    .status-indicator.closed {
+      background: #FCEAE9;
+    }
+    .status-indicator.closed .status-dot {
+      background: #D92D20;
+      box-shadow: 0 0 0 2px #FCEAE9;
+      animation: none;
+    }
     @keyframes pulseGreen {
       0%, 100% { transform: scale(1); opacity: 1; }
       50% { transform: scale(1.25); opacity: 0.7; }
@@ -1305,7 +1313,7 @@
 
       <div class="header-actions">
         <!-- Live status green pulsing indicator -->
-        <div class="status-indicator" onclick="fetchRealMarketRates(true)" title="Market Live • Click to refresh">
+        <div class="status-indicator" id="marketStatusIndicator" onclick="fetchRealMarketRates(true)" title="Market Live • Click to refresh">
           <div class="status-dot"></div>
         </div>
 
@@ -3039,6 +3047,40 @@
       renderBullionRates();
       renderSpreadTable();
       renderProductGrid();
+
+      // Check MCX trading hours (IST) & update green/red status dot
+      function isMcxMarketOpen() {
+        const now = new Date();
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Kolkata',
+          weekday: 'short',
+          month: 'numeric',
+          hour: 'numeric',
+          minute: 'numeric',
+          hour12: false
+        }).formatToParts(now);
+        const get = (t) => parts.find(p => p.type === t)?.value;
+        const day = get('weekday');
+        if (day === 'Sat' || day === 'Sun') return false;
+        const month = Number(get('month')); // 1-12
+        const hour = Number(get('hour')) % 24;
+        const minute = Number(get('minute'));
+        const totalMin = hour * 60 + minute;
+        // MCX Gold/Silver: 9:00 AM - 11:55 PM IST (Nov-Mar) / 11:30 PM IST (Apr-Oct)
+        const closeMin = (month >= 4 && month <= 10) ? (23 * 60 + 30) : (23 * 60 + 55);
+        return totalMin >= 9 * 60 && totalMin < closeMin;
+      }
+
+      function updateMarketStatusDot() {
+        const el = document.getElementById('marketStatusIndicator');
+        if (!el) return;
+        const open = isMcxMarketOpen();
+        el.classList.toggle('closed', !open);
+        el.title = open ? 'Market Live • Click to refresh' : 'Market Closed • Click to refresh';
+      }
+
+      updateMarketStatusDot();
+      setInterval(updateMarketStatusDot, 30000);
 
       // Automatically fetch real live market rates on startup
       fetchRealMarketRates(true);
