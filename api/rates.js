@@ -49,24 +49,10 @@ function verifyAuthToken(authHeader) {
 }
 
 async function loadCustomers() {
-  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (kvUrl && kvToken) {
-    try {
-      const r = await fetch(`${kvUrl}/get/rsj_customers`, {
-        headers: { Authorization: `Bearer ${kvToken}` }
-      });
-      if (r.ok) {
-        const j = await r.json();
-        if (j?.result) {
-          const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
-          if (Array.isArray(parsed)) {
-            memoryCustomers = parsed;
-            return memoryCustomers;
-          }
-        }
-      }
-    } catch {}
+  const saved = await upstashGet('rsj_customers');
+  if (Array.isArray(saved)) {
+    memoryCustomers = saved;
+    return memoryCustomers;
   }
   try {
     if (fs.existsSync(TMP_CUSTOMERS_FILE)) {
@@ -142,37 +128,25 @@ async function readJsonBody(req) {
 }
 
 async function loadAdminOffsets() {
-  const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (kvUrl && kvToken) {
-    try {
-      const r = await fetch(`${kvUrl}/get/rsj_admin_offsets`, {
-        headers: { Authorization: `Bearer ${kvToken}` }
-      });
-      if (r.ok) {
-        const j = await r.json();
-        if (j?.result) {
-          const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
-          adminOffsets = {
-            goldOffset: Number(parsed.goldOffset || 0),
-            silverOffset: Number(parsed.silverOffset || 0),
-            gold22ctOffset: Number(parsed.gold22ctOffset || 0),
-            gold20ctOffset: Number(parsed.gold20ctOffset || 0)
-          };
-          return adminOffsets;
-        }
-      }
-    } catch {}
+  const parsed = await upstashGet('rsj_admin_offsets');
+  if (parsed && typeof parsed === 'object') {
+    adminOffsets = {
+      goldOffset: Number(parsed.goldOffset || 0),
+      silverOffset: Number(parsed.silverOffset || 0),
+      gold22ctOffset: Number(parsed.gold22ctOffset || 0),
+      gold20ctOffset: Number(parsed.gold20ctOffset || 0)
+    };
+    return adminOffsets;
   }
 
   try {
     if (fs.existsSync(TMP_OFFSETS_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(TMP_OFFSETS_FILE, 'utf8'));
+      const parsedTmp = JSON.parse(fs.readFileSync(TMP_OFFSETS_FILE, 'utf8'));
       adminOffsets = {
-        goldOffset: Number(parsed.goldOffset || 0),
-        silverOffset: Number(parsed.silverOffset || 0),
-        gold22ctOffset: Number(parsed.gold22ctOffset || 0),
-        gold20ctOffset: Number(parsed.gold20ctOffset || 0)
+        goldOffset: Number(parsedTmp.goldOffset || 0),
+        silverOffset: Number(parsedTmp.silverOffset || 0),
+        gold22ctOffset: Number(parsedTmp.gold22ctOffset || 0),
+        gold20ctOffset: Number(parsedTmp.gold20ctOffset || 0)
       };
     }
   } catch {}
@@ -192,12 +166,12 @@ async function saveAdminOffsets(nextOffsets) {
     fs.writeFileSync(TMP_OFFSETS_FILE, JSON.stringify(adminOffsets), 'utf8');
   } catch {}
 
-  await upstashSet('rsj_admin_offsets', adminOffsets);
+  const kvSaved = await upstashSet('rsj_admin_offsets', adminOffsets);
 
   // Clear rate cache so next poll reflects new amounts immediately
   cachedRateResponse = null;
   lastFetchTimestamp = 0;
-  return adminOffsets;
+  return { offsets: adminOffsets, kvSaved };
 }
 
 // In-memory cache to conserve API requests and provide sub-second responses
@@ -409,13 +383,13 @@ export default async function handler(req, res) {
     }
 
     if (action === 'saveOffsets') {
-      const saved = await saveAdminOffsets(body.offsets || {});
-      return res.status(200).json({ success: true, offsets: saved });
+      const { offsets: saved, kvSaved } = await saveAdminOffsets(body.offsets || {});
+      return res.status(200).json({ success: true, offsets: saved, kvSaved });
     }
 
     if (action === 'resetOffsets') {
-      const saved = await saveAdminOffsets({ goldOffset: 0, silverOffset: 0, gold22ctOffset: 0, gold20ctOffset: 0 });
-      return res.status(200).json({ success: true, offsets: saved });
+      const { offsets: saved, kvSaved } = await saveAdminOffsets({ goldOffset: 0, silverOffset: 0, gold22ctOffset: 0, gold20ctOffset: 0 });
+      return res.status(200).json({ success: true, offsets: saved, kvSaved });
     }
 
     return res.status(400).json({ success: false, error: 'Unknown action' });
@@ -601,8 +575,23 @@ export default async function handler(req, res) {
 
   // --- 2. Fallback: Live Spot USD + Last Verified MCX Close (never return 500) ---
   if (cachedRateResponse) {
+    const baseG = Number(cachedRateResponse.baseRates?.gold999 || 125344);
+    const baseS = Number(cachedRateResponse.baseRates?.silverBank || 150138);
+    const fg = baseG + offsets.goldOffset;
+    const fs = baseS + offsets.silverOffset;
+    const f22 = Math.round(fg * 0.92) + offsets.gold22ctOffset;
+    const f20 = Math.round(fg * 0.85) + offsets.gold20ctOffset;
     return res.status(200).json({
       ...cachedRateResponse,
+      rates: {
+        gold999: fg,
+        silverBank: fs,
+        gold22ct: f22,
+        gold20ct: f20,
+        kasganjMohar: f22,
+        silverCoin10g: f20
+      },
+      adminOffsets: offsets,
       stale: true,
       angelError
     });
