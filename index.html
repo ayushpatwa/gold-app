@@ -1950,21 +1950,65 @@
 
   <!-- APPLICATION LOGIC & REAL-TIME STATE ENGINE -->
   <script>
-    // Initial Bullion Rates & Spreads matching reference screenshot
+    // Never show hardcoded fake rates — hydrate from last real cached rates or show '--' until /api/rates loads
     let bullionRates = [
-      { id: 'gold-999', name: 'Gold', price: 125344, change: 0, direction: 'up', badgeType: 'accent' },
-      { id: 'silver-bank', name: 'Silver', price: 150138, change: 0, direction: 'up', badgeType: 'green' },
-      { id: 'kasganj-mohar', name: 'Gold 22ct', price: 115316, change: 0, direction: 'up', badgeType: 'green' },
-      { id: 'silver-coin-10gm', name: 'Gold 20ct', price: 106542, change: 0, direction: 'up', badgeType: 'plain' }
+      { id: 'gold-999', name: 'Gold', price: null, change: null, direction: 'up', badgeType: 'accent' },
+      { id: 'silver-bank', name: 'Silver', price: null, change: null, direction: 'up', badgeType: 'green' },
+      { id: 'kasganj-mohar', name: 'Gold 22ct', price: null, change: null, direction: 'up', badgeType: 'green' },
+      { id: 'silver-coin-10gm', name: 'Gold 20ct', price: null, change: null, direction: 'up', badgeType: 'plain' }
     ];
 
     let spreads = [
-      { source: 'Gold ($)', bid: '3,636.99', ask: '3,637.34', bidStatus: 'soft-red', askStatus: 'soft-red' },
-      { source: 'Silver ($)', bid: '42.62', ask: '42.65', bidStatus: 'soft-red', askStatus: 'soft-red' },
-      { source: 'Gold', bid: '1,25,324', ask: '1,25,364', bidStatus: 'soft-green', askStatus: 'soft-red' },
-      { source: 'Silver', bid: '1,50,108', ask: '1,50,168', bidStatus: 'soft-red', askStatus: 'soft-green' },
-      { source: 'INR', bid: '92.26', ask: '92.34', isCurrency: true }
+      { source: 'Gold ($)', bid: '--', ask: '--', bidStatus: 'soft-red', askStatus: 'soft-red' },
+      { source: 'Silver ($)', bid: '--', ask: '--', bidStatus: 'soft-red', askStatus: 'soft-red' },
+      { source: 'Gold', bid: '--', ask: '--', bidStatus: 'soft-green', askStatus: 'soft-red' },
+      { source: 'Silver', bid: '--', ask: '--', bidStatus: 'soft-red', askStatus: 'soft-green' },
+      { source: 'INR', bid: '--', ask: '--', isCurrency: true }
     ];
+
+    function hydrateRatesFromLocalCache() {
+      try {
+        const raw = localStorage.getItem('rsj_live_rates_cache');
+        if (!raw) return;
+        const cached = JSON.parse(raw);
+        if (!cached?.rates) return;
+        const g = Number(cached.rates.gold999);
+        const s = Number(cached.rates.silverBank);
+        const g22 = Number(cached.rates.gold22ct ?? Math.round(g * 0.92));
+        const g20 = Number(cached.rates.gold20ct ?? Math.round(g * 0.85));
+        const ch = cached.changes || {};
+        const mk = (id, name, price, delta, badgeType) => ({
+          id, name, price,
+          change: typeof delta === 'number' ? Math.abs(delta) : 0,
+          direction: (typeof delta === 'number' && delta < 0) ? 'down' : 'up',
+          badgeType
+        });
+        if (!Number.isNaN(g) && g > 0 && !Number.isNaN(s) && s > 0) {
+          bullionRates = [
+            mk('gold-999', 'Gold', g, ch.gold999, 'accent'),
+            mk('silver-bank', 'Silver', s, ch.silverBank, 'green'),
+            mk('kasganj-mohar', 'Gold 22ct', g22, ch.gold22ct, 'green'),
+            mk('silver-coin-10gm', 'Gold 20ct', g20, ch.gold20ct, 'plain')
+          ];
+        }
+        if (Array.isArray(cached.spreads) && cached.spreads.length) {
+          spreads = cached.spreads.map(row => {
+            const isUsd = row.source.includes('$');
+            const fmt = (v) => isUsd
+              ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : (row.isCurrency ? Number(v).toFixed(2) : formatINR(v));
+            return {
+              source: row.source,
+              bid: fmt(row.bid),
+              ask: fmt(row.ask),
+              bidStatus: row.bidStatus,
+              askStatus: row.askStatus,
+              isCurrency: row.isCurrency
+            };
+          });
+        }
+      } catch {}
+    }
 
     // Catalog of jewellery products
     let jewelleryProducts = [
@@ -2114,12 +2158,13 @@
     function renderBullionRates() {
       const container = document.getElementById('ratesCardList');
       container.innerHTML = bullionRates.map(item => {
+        const hasPrice = item.price !== null && item.price !== undefined && !Number.isNaN(Number(item.price));
         const prev = lastRenderedRates[item.id];
         let glowClass = '';
-        if (prev !== undefined && item.price !== prev) {
+        if (hasPrice && prev !== null && prev !== undefined && item.price !== prev) {
           glowClass = item.price > prev ? 'glow-up' : 'glow-down';
         }
-        lastRenderedRates[item.id] = item.price;
+        if (hasPrice) lastRenderedRates[item.id] = item.price;
 
         const trendColor = item.direction === 'up' ? '#1E7E34' : '#C93333';
         const arrowSvg = item.direction === 'up'
@@ -2127,6 +2172,10 @@
           : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`;
 
         const unitLabel = RATE_UNITS[item.id] || 'per 10 g';
+        const priceDisplay = hasPrice ? `₹${formatINR(item.price)}` : '--';
+        const changeDisplay = (hasPrice && item.change !== null && item.change !== undefined)
+          ? `<span style="display:inline-flex; align-items:center; gap:3px; font-size:13.5px; font-weight:700; color:${trendColor}; font-variant-numeric:tabular-nums;">${arrowSvg}₹${formatINR(Math.abs(item.change))}</span>`
+          : `<span style="font-size:12.5px; color:#8E877E;">Loading...</span>`;
 
         return `
           <div class="rate-row-item ${glowClass}">
@@ -2135,11 +2184,8 @@
               <span style="font-size:12.5px; color:#8E877E; font-weight:500;">${unitLabel}</span>
             </div>
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:3px;">
-              <span class="rate-price" style="font-size:20px; color:#1F1B17;">₹${formatINR(item.price)}</span>
-              <span style="display:inline-flex; align-items:center; gap:3px; font-size:13.5px; font-weight:700; color:${trendColor}; font-variant-numeric:tabular-nums;">
-                ${arrowSvg}
-                ₹${formatINR(Math.abs(item.change))}
-              </span>
+              <span class="rate-price" style="font-size:20px; color:#1F1B17;">${priceDisplay}</span>
+              ${changeDisplay}
             </div>
           </div>
         `;
@@ -3044,6 +3090,7 @@
 
     // Initialize on page load
     window.addEventListener('DOMContentLoaded', () => {
+      hydrateRatesFromLocalCache();
       renderBullionRates();
       renderSpreadTable();
       renderProductGrid();
