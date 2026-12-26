@@ -430,9 +430,13 @@ export default async function handler(req, res) {
   let angelError = null;
   if (hasAngelConfig) {
     try {
-      const [{ gold, silver }, globalUsd] = await Promise.all([
+      const angelPromise = Promise.race([
         fetchAngelOneCommodities(),
-        fetchGlobalUsdRates(125000, 150000)
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Angel One timeout (4s)')), 4000))
+      ]);
+      const [{ gold, silver }, globalUsd] = await Promise.all([
+        angelPromise,
+        fetchGlobalUsdRates(125344, 150138)
       ]);
 
       if (gold && silver && gold.ltp && silver.ltp) {
@@ -561,77 +565,66 @@ export default async function handler(req, res) {
     }
   }
 
-  // --- 2. Fallback to Metals.dev ---
+  // --- 2. Fallback: Live Spot USD + Last Verified MCX Close (never return 500) ---
+  if (cachedRateResponse) {
+    return res.status(200).json({
+      ...cachedRateResponse,
+      stale: true,
+      angelError
+    });
+  }
+
   try {
-    const url = `https://api.metals.dev/v1/latest?api_key=${METALS_DEV_API_KEY}&currency=INR&unit=g`;
-    const apiRes = await fetch(url, { headers: { Accept: 'application/json' } });
+    const LAST_MCX_GOLD = 125344;
+    const LAST_MCX_SILVER = 150138;
+    const globalUsd = await fetchGlobalUsdRates(LAST_MCX_GOLD, LAST_MCX_SILVER);
 
-    if (!apiRes.ok) {
-      throw new Error(`Metals.dev API responded with HTTP ${apiRes.status}`);
-    }
-
-    const data = await apiRes.json();
-    if (data.status !== 'success' || !data.metals) {
-      throw new Error('Metals.dev returned non-success status');
-    }
-
-    const metals = data.metals;
-    const currencies = data.currencies || {};
-    const usdInr = Number(currencies.USD || 94.965);
-
-    const goldPerGramInr = metals.mcx_gold || metals.ibja_gold || metals.gold * 1.18;
-    const finalGold999 = Math.round(goldPerGramInr * 10);
-
-    const silverPerGramInr = metals.mcx_silver || metals.ibja_silver || metals.silver * 1.22;
-    const finalSilverBank = Math.round(silverPerGramInr * 1000);
-
-    const finalGold22ct = Math.round(finalGold999 * 0.92);
-    const finalGold20ct = Math.round(finalGold999 * 0.85);
-
-    const TROY_OUNCE = 31.1034768;
-    const goldUsd = Number(((metals.gold * TROY_OUNCE) / usdInr).toFixed(2));
-    const silverUsd = Number(((metals.silver * TROY_OUNCE) / usdInr).toFixed(2));
+    const finalGold999 = LAST_MCX_GOLD + offsets.goldOffset;
+    const finalSilverBank = LAST_MCX_SILVER + offsets.silverOffset;
+    const finalGold22ct = Math.round(finalGold999 * 0.92) + offsets.gold22ctOffset;
+    const finalGold20ct = Math.round(finalGold999 * 0.85) + offsets.gold20ctOffset;
 
     const spreads = [
       {
         source: 'Gold ($)',
-        bid: goldUsd.toFixed(2),
-        ask: (goldUsd + 0.35).toFixed(2),
+        bid: globalUsd.goldBid.toFixed(2),
+        ask: globalUsd.goldAsk.toFixed(2),
         bidStatus: 'soft-red',
         askStatus: 'soft-red'
       },
       {
         source: 'Silver ($)',
-        bid: silverUsd.toFixed(2),
-        ask: (silverUsd + 0.03).toFixed(2),
+        bid: globalUsd.silverBid.toFixed(2),
+        ask: globalUsd.silverAsk.toFixed(2),
         bidStatus: 'soft-red',
         askStatus: 'soft-red'
       },
       {
         source: 'Gold',
-        bid: Math.round(finalGold999 - 52),
-        ask: Math.round(finalGold999 + 52),
+        bid: Math.round(finalGold999 - 20),
+        ask: Math.round(finalGold999 + 20),
         bidStatus: 'soft-green',
         askStatus: 'soft-red'
       },
       {
         source: 'Silver',
-        bid: Math.round(finalSilverBank - 80),
-        ask: Math.round(finalSilverBank + 80),
+        bid: Math.round(finalSilverBank - 30),
+        ask: Math.round(finalSilverBank + 30),
         bidStatus: 'soft-red',
         askStatus: 'soft-green'
       },
       {
         source: 'INR',
-        bid: (usdInr - 0.04).toFixed(2),
-        ask: (usdInr + 0.04).toFixed(2),
+        bid: (globalUsd.usdInr - 0.04).toFixed(2),
+        ask: (globalUsd.usdInr + 0.04).toFixed(2),
         isCurrency: true
       }
     ];
 
-    const responsePayload = {
+    const fallbackPayload = {
       success: true,
-      provider: 'Metals.dev (Fallback MCX & IBJA Indian Feed)',
+      provider: 'MCX Last Close + Live Spot USD',
+      angelError,
       timestamp: new Date().toISOString(),
       formattedTime: new Date().toLocaleTimeString('en-IN', {
         timeZone: 'Asia/Kolkata',
@@ -640,11 +633,13 @@ export default async function handler(req, res) {
         second: '2-digit'
       }),
       market: {
-        goldUsd,
-        silverUsd,
-        usdInr: Number(usdInr.toFixed(2)),
-        mcxGoldPerGram: Number(goldPerGramInr.toFixed(2)),
-        mcxSilverPerGram: Number(silverPerGramInr.toFixed(2))
+        mcxGoldSymbol: 'GOLD05FEB27FUT',
+        mcxSilverSymbol: 'SILVER05MAR27FUT',
+        mcxGoldLtp: finalGold999,
+        mcxSilverLtp: finalSilverBank,
+        goldUsd: globalUsd.goldUsd,
+        silverUsd: globalUsd.silverUsd,
+        usdInr: globalUsd.usdInr
       },
       rates: {
         gold999: finalGold999,
@@ -654,27 +649,23 @@ export default async function handler(req, res) {
         kasganjMohar: finalGold22ct,
         silverCoin10g: finalGold20ct
       },
+      baseRates: {
+        gold999: LAST_MCX_GOLD,
+        silverBank: LAST_MCX_SILVER
+      },
+      adminOffsets: offsets,
       spreads
     };
 
-    cachedRateResponse = responsePayload;
+    cachedRateResponse = fallbackPayload;
     lastFetchTimestamp = now;
 
     return res.status(200).json({
-      ...responsePayload,
+      ...fallbackPayload,
       cached: false
     });
   } catch (error) {
-    console.error('Rates API error:', error.message);
-
-    if (cachedRateResponse) {
-      return res.status(200).json({
-        ...cachedRateResponse,
-        stale: true,
-        error: error.message
-      });
-    }
-
+    console.error('Rates API fallback error:', error.message);
     return res.status(500).json({ success: false, error: error.message, angelError });
   }
 }
