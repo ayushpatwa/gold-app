@@ -185,9 +185,35 @@ function getTodayIstUtcMs() {
   return Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate());
 }
 
+// Verified upcoming MCX FUTCOM schedule (avoids downloading 30MB ScripMaster on cold starts)
+const KNOWN_GOLD_CONTRACTS = [
+  { token: '559933', expiry: '05FEB2027' },
+  { token: '569424', expiry: '05APR2027' },
+  { token: '575691', expiry: '04JUN2027' },
+  { token: '582365', expiry: '05AUG2027' }
+];
+
+const KNOWN_SILVER_CONTRACTS = [
+  { token: '564619', expiry: '05MAR2027' },
+  { token: '572772', expiry: '05MAY2027' },
+  { token: '579304', expiry: '05JUL2027' },
+  { token: '585027', expiry: '03SEP2027' }
+];
+
+function pickKnownNearest(list, todayMs) {
+  const active = list
+    .filter((item) => {
+      const expMs = parseMcxExpiryUtcMs(item.expiry);
+      return !Number.isNaN(expMs) && expMs >= todayMs;
+    })
+    .sort((a, b) => parseMcxExpiryUtcMs(a.expiry) - parseMcxExpiryUtcMs(b.expiry));
+  return active[0]?.token || null;
+}
+
 /**
- * Resolves the nearest non-expired MCX Gold & Silver futures tokens
- * from Angel One's daily OpenAPIScripMaster.json.
+ * Resolves the nearest non-expired MCX Gold & Silver futures tokens.
+ * Uses the built-in verified schedule first (instant), and only fetches
+ * OpenAPIScripMaster.json if all built-in contracts have expired.
  */
 export async function getActiveMcxTokens() {
   if (
@@ -198,18 +224,33 @@ export async function getActiveMcxTokens() {
     return activeTokensCache;
   }
 
-  const fallbackGold = String(process.env.MCX_GOLD_TOKEN || '559933');
-  const fallbackSilver = String(process.env.MCX_SILVER_TOKEN || '564619');
+  const todayMs = getTodayIstUtcMs();
+  const knownGold = pickKnownNearest(KNOWN_GOLD_CONTRACTS, todayMs);
+  const knownSilver = pickKnownNearest(KNOWN_SILVER_CONTRACTS, todayMs);
+
+  if (knownGold && knownSilver) {
+    activeTokensCache = {
+      goldToken: knownGold,
+      silverToken: knownSilver,
+      expiresAt: Date.now() + 12 * 60 * 60 * 1000
+    };
+    return activeTokensCache;
+  }
+
+  const fallbackGold = knownGold || '559933';
+  const fallbackSilver = knownSilver || '564619';
 
   try {
     const res = await fetch(
       'https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json',
-      { headers: { Accept: 'application/json' } }
+      {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000)
+      }
     );
     if (!res.ok) throw new Error(`ScripMaster HTTP ${res.status}`);
 
     const data = await res.json();
-    const todayMs = getTodayIstUtcMs();
 
     const pickNearest = (name) => {
       const contracts = data
